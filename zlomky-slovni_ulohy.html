@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+
+<html lang="cs">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Trenažér slovních úloh se zlomky</title>
+
+    <!-- Tailwind CSS CDN -->
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Canvas Confetti Library -->
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- Google Fonts -->
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+
+
+
+    <script>
+
+        tailwind.config = {
+
+            theme: {
+
+                extend: {
+
+                    fontFamily: {
+
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+
+                        display: ['Outfit', 'sans-serif'],
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    </script>
+
+    <style>
+
+        body {
+
+            background-color: #0f172a;
+
+            min-height: 100vh;
+
+            user-select: none;
+
+            -webkit-user-select: none;
+
+        }
+
+
+
+        .flash-success {
+
+            animation: flashGreen 0.4s ease-out forwards;
+
+        }
+
+
+
+        .flash-error {
+
+            animation: flashRed 0.4s ease-out forwards;
+
+        }
+
+
+
+        @keyframes flashGreen {
+
+            0% { background-color: #0f172a; }
+
+            50% { background-color: #064e3b; }
+
+            100% { background-color: #0f172a; }
+
+        }
+
+
+
+        @keyframes flashRed {
+
+            0% { background-color: #0f172a; }
+
+            30% { background-color: #7f1d1d; }
+
+            100% { background-color: #0f172a; }
+
+        }
+
+
+
+        .animate-shake {
+
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+
+        }
+
+
+
+        @keyframes shake {
+
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+
+        }
+
+
+
+        .glass-card {
+
+            background: rgba(30, 41, 59, 0.75);
+
+            backdrop-filter: blur(16px);
+
+            -webkit-backdrop-filter: blur(16px);
+
+            border: 1px solid rgba(255, 255, 255, 0.1);
+
+        }
+
+
+
+        input::-webkit-outer-spin-button,
+
+        input::-webkit-inner-spin-button {
+
+            -webkit-appearance: none;
+
+            margin: 0;
+
+        }
+
+        input[type=number] {
+
+            -moz-appearance: textfield;
+
+        }
+
+
+
+        .fraction {
+
+            display: inline-flex;
+
+            flex-direction: column;
+
+            vertical-align: middle;
+
+            text-align: center;
+
+            padding: 0 4px;
+
+        }
+
+        .fraction-num {
+
+            border-bottom: 3px solid currentColor;
+
+            padding-bottom: 2px;
+
+            line-height: 1.1;
+
+        }
+
+        .fraction-den {
+
+            padding-top: 2px;
+
+            line-height: 1.1;
+
+        }
+
+    </style>
+
+</head>
+
+<body id="body" class="text-slate-100 flex flex-col justify-between items-center p-4 md:p-6 min-h-screen">
+
+
+
+    <!-- Záhlaví s výběrem úrovně -->
+
+    <header class="w-full max-w-lg flex flex-col gap-3 mb-2">
+
+        <div class="flex justify-between items-center">
+
+            <div class="flex items-center space-x-3">
+
+                <div id="modeIcon" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center font-display font-extrabold text-xl shadow-lg shadow-indigo-500/20">
+
+                    A
+
+                </div>
+
+                <div>
+
+                    <h1 class="font-display text-lg font-bold tracking-wide leading-tight" id="modeTitle">Úroveň A – Základní slovní úlohy</h1>
+
+                    <p class="text-xs text-slate-400">Cíl: <span id="targetStreakText" class="font-bold text-amber-400">5</span> v řadě za sebou</p>
+
+                </div>
+
+            </div>
+
+
+
+            <button id="soundToggle" class="p-2.5 rounded-xl glass-card text-slate-300 hover:text-white hover:bg-white/10 transition">
+
+                <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+
+                <svg id="soundOffIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
+
+            </button>
+
+        </div>
+
+
+
+        <!-- Záložky úrovní -->
+
+        <div class="grid grid-cols-3 gap-1.5 p-1 glass-card rounded-2xl text-center font-bold text-sm">
+
+            <button onclick="switchLevel('levelA')" id="btn-levelA" class="py-2.5 rounded-xl transition-all bg-indigo-600 text-white shadow-md">Úroveň A <span id="check-levelA" class="hidden ml-1 text-emerald-300">✓</span></button>
+
+            <button onclick="switchLevel('levelB')" id="btn-levelB" class="py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-white/5">Úroveň B <span id="check-levelB" class="hidden ml-1 text-emerald-300">✓</span></button>
+
+            <button onclick="switchLevel('levelC')" id="btn-levelC" class="py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-white/5">Úroveň C <span id="check-levelC" class="hidden ml-1 text-emerald-300">✓</span></button>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- Hlavní kontejner -->
+
+    <main class="w-full max-w-lg my-auto flex flex-col gap-4">
+
+
+
+        <!-- Karta s Pokrokem a Streaky -->
+
+        <div class="glass-card rounded-2xl p-4 shadow-xl">
+
+            <div class="flex justify-between items-center mb-2">
+
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Série (Streak)</span>
+
+                <span id="streakCounter" class="font-display font-extrabold text-amber-400 text-lg">0 / 5 🔥</span>
+
+            </div>
+
+            <div class="w-full h-2.5 bg-slate-900/80 rounded-full overflow-hidden p-0.5 border border-slate-700/50 mb-3">
+
+                <div id="progressBar" class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-400 rounded-full w-0 transition-all duration-300 ease-out"></div>
+
+            </div>
+
+            <div id="dotsContainer" class="flex justify-between items-center px-1 gap-1"></div>
+
+        </div>
+
+
+
+        <!-- Hlavní hrací karta -->
+
+        <div id="gameCard" class="glass-card rounded-3xl p-5 md:p-7 shadow-2xl relative overflow-hidden transition-transform duration-200">
+
+
+
+            <div class="text-center my-1">
+
+                <!-- Text Slovní Úlohy -->
+
+                <div id="problemText" class="text-slate-200 font-semibold text-lg md:text-xl leading-relaxed mb-4 p-4 bg-slate-900/50 rounded-2xl border border-slate-700/50 min-h-[80px] flex items-center justify-center">
+
+                    <!-- Generuje JS -->
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Formulář pro Zlomek -->
+
+            <form id="answerForm" onsubmit="event.preventDefault(); submitAnswer();" class="mt-2">
+
+                <div class="flex flex-col items-center gap-4 max-w-xs mx-auto">
+
+
+
+                    <div class="flex items-center justify-center gap-3 w-full bg-slate-900/90 p-4 rounded-2xl border-2 border-indigo-500/50 shadow-inner">
+
+                        <span class="text-slate-400 font-bold text-xl">=</span>
+
+                        <div class="w-full max-w-[220px]">
+                            <input
+                                type="text"
+                                id="answerInput"
+                                placeholder="např. 3/4"
+                                autocomplete="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                inputmode="text"
+                                enterkeyhint="done"
+                                autofocus
+                                class="w-full text-center text-3xl font-display font-bold py-3 px-3 bg-slate-800/90 border border-slate-600 rounded-xl focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 text-white placeholder-slate-500 transition"
+                            />
+                        </div>
+                    </div>
+
+
+
+                    <button
+
+                        type="submit"
+
+                        id="submitBtn"
+
+                        class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold text-lg shadow-lg shadow-indigo-500/25 active:scale-95 transition-all flex items-center justify-center gap-2">
+
+                        <span>Potvrdit (Enter)</span>
+
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+
+
+            <div id="feedbackMessage" class="min-h-[2.5rem] mt-3 text-center flex items-center justify-center font-semibold text-sm">
+
+                <span class="text-slate-400">Zadej výsledek jako celé číslo nebo zlomek v základním tvaru (např. 3/4).</span>
+
+            </div>
+
+        </div>
+
+
+
+    </main>
+
+
+
+    <!-- Statistiky v patce -->
+
+    <footer class="w-full max-w-lg mt-3 text-center text-xs text-slate-400 flex justify-around p-3 glass-card rounded-xl">
+
+        <div>Celkem správně: <span id="statCorrect" class="font-bold text-emerald-400">0</span></div>
+
+        <div>Chyb: <span id="statMistakes" class="font-bold text-rose-400">0</span></div>
+
+        <div>Nejlepší Streak: <span id="statBestStreak" class="font-bold text-amber-400">0</span></div>
+
+    </footer>
+
+
+
+    <!-- Gratulační Modal -->
+
+    <div id="winModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-300">
+
+        <div class="glass-card bg-slate-900/90 border border-emerald-500/30 rounded-3xl p-6 md:p-8 max-w-sm w-full text-center shadow-2xl transform scale-90 transition-transform duration-300" id="winModalCard">
+
+            <div class="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-lg shadow-emerald-500/20">
+
+                🏆
+
+            </div>
+
+            <h2 class="font-display text-3xl font-extrabold text-white mb-2">Skvělá práce!</h2>
+
+            <p class="text-slate-300 text-sm mb-6">Dosáhl/a jsi cílového streaku <strong id="winStreakCount" class="text-emerald-400">5 správných odpovědí</strong> v řadě!</p>
+
+
+
+            <button onclick="resetGame(true)" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-lg shadow-lg shadow-emerald-500/30 active:scale-95 transition">
+
+                Hrát znovu 🚀
+
+            </button>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- Javascript kód a kompletní databáze úloh -->
+
+    <script>
+
+        const DATASETS = {
+
+            levelA: [
+
+                { expr: "1/4 + 1/3", ans: "7/12", text: "Jana snědla dopoledne 1/4 koláče a odpoledne 1/3 koláče. Jakou část koláče snědla celkem?" },
+
+                { expr: "3/4 - 1/6", ans: "7/12", text: "Jirka měl 3/4 pizzy. Snědl 1/6 z celé pizzy. Jaká část pizzy mu zůstala?" },
+
+                { expr: "3/8 · 4", ans: "3/2", text: "Na 1 koláč je potřeba 3/8 kg jablek. Kolik kg jablek je potřeba na 4 koláče?" },
+
+                { expr: "3/4 : 1/8", ans: "6", text: "Krabice obsahuje 3/4 l džusu. Rozléváme ho do skleniček o objemu 1/8 l. Kolik skleniček naplníme?" },
+
+                { expr: "2/5 + 1/2", ans: "9/10", text: "V bazénu bylo 2/5 vody. Dopustila se další 1/2 kapacity. Jaká část bazénu je teď plná?" },
+
+                { expr: "7/10 - 2/5", ans: "3/10", text: "V lahvi bylo 7/10 l šťávy. Tomáš vypil 2/5 l. Kolik litrů šťávy v lahvi zůstalo?" },
+
+                { expr: "1/2 · 4/5", ans: "2/5", text: "Zahrada má výměru 4/5 ha. Záhon zeleniny zabírá 1/2 z této výměry. Kolik ha zabírá záhon?" },
+
+                { expr: "9/10 : 3/20", ans: "6", text: "Provázek dlouhý 9/10 m stříháme na kousky dlouhé 3/20 m. Kolik kousků získáme?" },
+
+                { expr: "1/6 + 2/3", ans: "5/6", text: "Do nádoby jsme nalili 1/6 l vody a pak ještě 2/3 l. Kolik litrů vody je v nádobě?" },
+
+                { expr: "5/6 - 1/3", ans: "1/2", text: "Eva měla 5/6 stuhy a odřízla 1/3 m. Kolik metrů stuhy jí zůstalo?" },
+
+                { expr: "2/3 · 6/5", ans: "4/5", text: "Cesta měří 6/5 km. Petr ušel 2/3 této cesty. Kolik kilometrů ušel?" },
+
+                { expr: "3/4 : 1/12", ans: "9", text: "Páska o délce 3/4 m se řeže na kousky dlouhé 1/12 m. Kolik kousků získáme?" },
+
+                { expr: "3/10 + 2/5", ans: "7/10", text: "První den dělníci opravili 3/10 silnice, druhý den 2/5 silnice. Jakou část opravili celkem?" },
+
+                { expr: "4/5 - 1/2", ans: "3/10", text: "Z 4/5 kg mouky jsme odsypali 1/2 kg na pečení. Kolik kg mouky zůstalo v sáčku?" },
+
+                { expr: "2/5 · 3", ans: "6/5", text: "Na jednu porci jídelny se spotřebuje 2/5 kg mouky. Kolik mouky je potřeba na 3 porce?" },
+
+                { expr: "4/5 : 2/5", ans: "2", text: "Máme 4/5 l sirupu a rozléváme ho do lahviček po 2/5 l. Kolik lahviček naplníme?" },
+
+                { expr: "1/8 + 3/4", ans: "7/8", text: "Klára přečetla ráno 1/8 knihy a večer 3/4 knihy. Jakou část knihy přečetla celkem?" },
+
+                { expr: "7/8 - 1/4", ans: "5/8", text: "Ze 7/8 l mléka se spotřebovalo 1/4 l na kaši. Kolik litrů mléka zbylo?" },
+
+                { expr: "1/3 · 3/5", ans: "1/5", text: "Jedna třetina z pozemku o výměře 3/5 ha je vysázena stromy. Kolik ha to je?" },
+
+                { expr: "5/6 : 1/6", ans: "5", text: "Koláč nakrájený na 5/6 kapacity rozdělujeme na porce o velikosti 1/6 koláče. Kolik je to porcí?" },
+
+                { expr: "2/7 + 3/14", ans: "1/2", text: "První hodinu auto ujel 2/7 trasy, druhou hodinu 3/14 trasy. Jakou část trasy ujel celkem?" },
+
+                { expr: "5/8 - 1/2", ans: "1/8", text: "V cisterně zůstalo 5/8 oleje. Vyčerpala se 1/2 kapacity. Jaká část oleje v cisterně zbylo?" },
+
+                { expr: "3/5 · 10", ans: "6", text: "Jeden balíček váží 3/5 kg. Kolik kilogramů váží 10 stejných balíčků?" },
+
+                { expr: "2/3 : 1/6", ans: "4", text: "Nádoba s 2/3 l čaje se rozlévá do hrníčků o objemu 1/6 l. Kolik hrníčků naplníme?" },
+
+                { expr: "1/5 + 3/10", ans: "1/2", text: "Na obalení jednoho řízku je potřeba 1/5 vajec, na druhý 3/10 vajec. Kolik vajec se spotřebovalo?" },
+
+                { expr: "9/10 - 1/2", ans: "2/5", text: "Z 9/10 m dlouhé tyče odřízneme 1/2 m. Kolik metrů tyče zbude?" },
+
+                { expr: "3/4 · 8/9", ans: "2/3", text: "V sadu je 8/9 stromů jabloní. Z nich 3/4 už plodí. Jaká část všech stromů jsou plodící jabloně?" },
+
+                { expr: "4/5 : 1/10", ans: "8", text: "Provázek dlouhý 4/5 m stříháme na stužky po 1/10 m. Kolik stužek připravíme?" },
+
+                { expr: "1/2 + 3/8", ans: "7/8", text: "V konvici bylo 1/2 l čaje a přilili jsme 3/8 l. Kolik litrů čaje je v konvici nyní?" },
+
+                { expr: "2/3 - 2/9", ans: "4/9", text: "Z 2/3 m látky jsme odstřihli 2/9 m. Kolik metrů látky zbývá?" },
+
+                { expr: "5/6 · 3/5", ans: "1/2", text: "Z 3/5 t pšenice se prodalo 5/6. Kolik tun pšenice se prodalo?" },
+
+                { expr: "7/10 : 7/20", ans: "2", text: "Rozléváme 7/10 l odměrky do nádobek o objemu 7/20 l. Kolik nádobek naplníme?" },
+
+                { expr: "1/3 + 2/9", ans: "5/9", text: "David natřel dopoledne 1/3 plotu, odpoledne 2/9 plotu. Kolik plotu natřel celkem?" },
+
+                { expr: "3/5 - 1/10", ans: "1/2", text: "Na misce bylo 3/5 kg jahod. Děti snědly 1/10 kg. Kolik kg jahod na misce zůstalo?" },
+
+                { expr: "4/7 · 14/3", ans: "8/3", text: "Na zhotovení 1 kostýmu je třeba 4/7 m látky. Kolik metrů látky potřeba na 14/3 kostýmu?" },
+
+                { expr: "3/2 : 1/4", ans: "6", text: "Do lahví o objemu 1/4 l stáčíme 3/2 l moštu. Kolik lahví naplníme?" },
+
+                { expr: "3/8 + 1/4", ans: "5/8", text: "První den vykopali 3/8 příkopu, druhý den 1/4 příkopu. Jakou část příkopu vykopali celkem?" },
+
+                { expr: "4/5 - 3/10", ans: "1/2", text: "Z 4/5 l džusu odleli do sklenice 3/10 l. Kolik litrů džusu zůstalo v lahvi?" },
+
+                { expr: "5/12 · 4", ans: "5/3", text: "Jedna porce koláče váží 5/12 kg. Kolik kg váží 4 tyto porce?" },
+
+                { expr: "5/4 : 1/8", ans: "10", text: "Kolik porcí o velikosti 1/8 l získáme z 5/4 l zmrzliny?" }
+
+            ],
+
+            levelB: [
+
+                { expr: "16 · 1/3 + 16 · 2/5", ans: "176/15", text: "Honza ušel první den 1/3 cesty, druhý den 2/5 cesty. Celá cesta měří 16 km. Kolik kilometrů ušel celkem za oba dny?" },
+
+                { expr: "120 - (1/4 · 120)", ans: "90", text: "Kniha má 120 stran. Klára přečetla 1/4 knihy. Kolik stran jí ještě zbývá přečíst?" },
+
+                { expr: "20 · (3/4 · 2/5)", ans: "6", text: "Na záhoně o výměře 20 m2 zabírá zelenina 3/4 plochy a z ní 2/5 tvoří rajčata. Kolik m2 zabírají rajčata?" },
+
+                { expr: "(3/4 - 1/3) : 1/12", ans: "5", text: "Mirek měl 3/4 kg čokolády, 1/3 kg snědl. Zbytek rozděluje na balíčky po 1/12 kg. Kolik balíčků připraví?" },
+
+                { expr: "45 · 1/3 + 45 · 2/9", ans: "25", text: "V sadu je 45 stromů. 1/3 tvoří jabloně a 2/9 hrušně. Kolik jabloní a hrušní je v sadu celkem?" },
+
+                { expr: "100 - (2/5 · 100)", ans: "60", text: "Nádrž o objemu 100 l byla plná a z 2/5 se vypustila. Kolik litrů vody v nádrži zůstalo?" },
+
+                { expr: "5/2 - (3/5 · 5/2)", ans: "1", text: "V nádobě byly 2 a 1/2 l barvy. Spotřebovaly se 3/5 této barvy. Kolik litrů barvy v nádobě zůstalo?" },
+
+                { expr: "(1 - 2/5) : 1/10", ans: "6", text: "Z celé pizzy zůstaly 3/5. Rozdělíme tento zbytek na porce o velikosti 1/10 celé pizzy. Kolik porcí získáme?" },
+
+                { expr: "24 · 3/8 + 24 · 1/4", ans: "15", text: "Z 24 žáků třídy hraje 3/8 na kytaru a 1/4 na klavír. Kolik žáků hraje na jeden z těchto nástrojů?" },
+
+                { expr: "30 - (2/5 · 30 + 1/3 · 30)", ans: "8", text: "Z 30 žáků jelo 2/5 vlakem, 1/3 autobusem a zbytek na kole. Kolik žáků jelo na kole?" },
+
+                { expr: "2/3 · (4/5 · 60)", ans: "32", text: "V bazénu je 60 m3 vody. Vypustily se 4/5 vody a z vypuštěné vody odtekly 2/3 do kanálu. Kolik m3 odteklo do kanálu?" },
+
+                { expr: "(1/2 + 1/4) : 1/8", ans: "6", text: "Do nádoby se nalilo 1/2 l moštu a pak ještě 1/4 l. Celý tento objem rozléváme po 1/8 l. Kolik skleniček naplníme?" },
+
+                { expr: "60 · 2/5 + 60 · 1/3", ans: "44", text: "Farma chová 60 zvířat. 2/5 tvoří ovce a 1/3 kozy. Kolik ovcí a koz je na farmě celkem?" },
+
+                { expr: "80 - (3/8 · 80)", ans: "50", text: "V obchodě bylo 80 kg jablek. Dopoledne se prodalo 3/8 zásoby. Kolik kg jablek v obchodě zůstalo?" },
+
+                { expr: "3/4 · (2/3 · 90)", ans: "45", text: "Kniha má 90 stran. Martin přečetl 2/3 a z přečtených stran si 3/4 podtrhal. Kolik stran si podtrhal?" },
+
+                { expr: "(5/6 - 1/2) : 1/12", ans: "4", text: "V láhvi bylo 5/6 l sirupu, 1/2 l se odlila. Zbylý sirup dávkujeme po 1/12 l. Kolik dávek získáme?" },
+
+                { expr: "50 · 1/5 + 50 · 3/10", ans: "25", text: "Z 50 zaměstnanců přišlo 1/5 pěšky a 3/10 na kole. Kolik zaměstnanců přišlo pěšky nebo na kole?" },
+
+                { expr: "150 - (2/3 · 150)", ans: "50", text: "Z trasy dlouhé 150 km ujel řidič 2/3. Kolik kilometrů mu ještě zbývá do cíle?" },
+
+                { expr: "4/5 · (1/2 · 200)", ans: "80", text: "Ze 200 vyrobených součástek je 1/2 z plastu a z nich 4/5 prošlo výstupní kontrolou. Kolik plastových součástek prošlo kontrolou?" },
+
+                { expr: "(3/5 - 1/10) : 1/5", ans: "2.5", text: "Na misce bylo 3/5 kg mouky, 1/10 kg se odsypalo. Zbytek rozděluje pekař na porce po 1/5 kg. Kolik porcí získá?" },
+
+                { expr: "36 · 5/12 + 36 · 1/6", ans: "21", text: "V parku je 36 laviček. 5/12 je zelených a 1/6 dřevěných bez nátěru. Kolik laviček je zelených nebo dřevěných?" },
+
+                { expr: "240 - (3/5 · 240)", ans: "96", text: "Celková kapacita hlediště je 240 míst. 3/5 lístků už se prodaly. Kolik lístků ještě zbývá k prodeji?" },
+
+                { expr: "5/6 · (3/4 · 48)", ans: "30", text: "Na parkovišti stál 48 aut. 3/4 z nich byla bílá a 5/6 z bílých aut mělo místní SPZ. Kolik bílých aut mělo místní SPZ?" },
+
+                { expr: "(7/10 - 1/5) : 1/20", ans: "10", text: "V nádrži bylo 7/10 l oleje, 1/5 l se spotřebovala. Zbytek se stáčí do lahviček o objemu 1/20 l. Kolik lahviček naplníme?" },
+
+                { expr: "18 · 2/9 + 18 · 1/2", ans: "13", text: "Pavel nasbíral 18 kg hub. 2/9 byly hřiby a 1/2 lišky. Kolik kg hřibů a lišek nasbíral celkem?" },
+
+                { expr: "90 - (4/9 · 90)", ans: "50", text: "Z cesty dlouhé 90 m je již 4/9 dlážděno. Kolik metrů cesty zbývá dláždit?" },
+
+                { expr: "2/5 · (3/4 · 100)", ans: "30", text: "Při úklidu 100 m2 plochy se nejprve uklidily 3/4 a z uklizené plochy 2/5 vytřely saponátem. Kolik m2 se vytřelo?" },
+
+                { expr: "(4/5 - 1/4) : 1/20", ans: "11", text: "Z 4/5 m stuhy odřízneme 1/4 m. Zbylou stuhu rozstříháme na kousky po 1/20 m. Kolik kousků dostaneme?" },
+
+                { expr: "40 · 3/10 + 40 · 2/5", ans: "28", text: "Test má 40 otázek. Petr zodpověděl 3/10 v první polovině času a 2/5 ve druhé. Kolik otázek zodpověděl celkem?" },
+
+                { expr: "75 - (2/3 · 75)", ans: "25", text: "Z 75 narýsovaných čar je 2/3 modrých. Kolik čar má jinou barvu?" },
+
+                { expr: "3/8 · (4/5 · 40)", ans: "12", text: "V knihovně je 40 učebnic. 4/5 jsou z matematiky a z nich 3/8 tvoří algebru. Kolik učebnic je z algebry?" },
+
+                { expr: "(2/3 - 1/6) : 1/12", ans: "6", text: "V konvici byly 2/3 l čaje. Odjelo se 1/6 l. Zbytek rozléváme do kalíšků po 1/12 l. Kolik kalíšků naplníme?" },
+
+                { expr: "32 · 1/8 + 32 · 3/4", ans: "28", text: "Ze 32 žáků v ročníku má 1/8 vyznamenání v pololetí a 3/4 na konci roku. Kolik žáků to je dohromady?" },
+
+                { expr: "160 - (5/8 · 160)", ans: "60", text: "Na skladě bylo 160 pytlů cementu. 5/8 se odvezlo na stavbu. Kolik pytlů cementu na skladě zůstalo?" },
+
+                { expr: "1/2 · (3/5 · 50)", ans: "15", text: "Z 50 sadbových brambor bylo 3/5 raných a z raných se 1/2 vysadila na záhon. Kolik raných brambor se vysadilo?" },
+
+                { expr: "(9/10 - 2/5) : 1/10", ans: "5", text: "Na stole bylo 9/10 kg ořechů, 2/5 kg se snědlo. Zbytek balíme do sáčků po 1/10 kg. Kolik sáčků naplníme?" },
+
+                { expr: "50 · 2/25 + 50 · 3/5", ans: "34", text: "Ze 50 vyrobených dortů se 2/25 prodaly ráno a 3/5 odpoledne. Kolik dortů se prodalo celkem?" },
+
+                { expr: "54 - (5/9 · 54)", ans: "24", text: "Ze 54 lístků do divadla je 5/9 zarezervováno. Kolik lístků je ještě volných?" },
+
+                { expr: "2/3 · (3/4 · 12)", ans: "6", text: "Na stvoření projektu bylo 12 hodin. 3/4 času se strávily přípravou a z toho 2/3 kreslením skic. Kolik hodin se kreslily skice?" },
+
+                { expr: "(5/4 - 1/2) : 1/8", ans: "6", text: "Měli jsme 5/4 l šťávy a 1/2 l jsme odlili. Zbytek rozléváme do skleniček po 1/8 l. Kolik skleniček naplníme?" }
+
+            ],
+
+            levelC: [
+
+                { expr: "600 - (1/3 · 600) - 1/4 · (600 - 1/3 · 600)", ans: "300", text: "Anička ušetřila 600 Kč. 1. týden utratila 1/3 uspořené částky a 2. týden 1/4 ZE ZBYTKU. Kolik Kč jí zbývá?" },
+
+                { expr: "15/4 - (2/3 · 15/4) + 3/2", ans: "11/4", text: "V nádrži bylo 3 a 3/4 m3 vody. Spotřebovaly se 2/3 obsahu, a poté se dopustilo 1 a 1/2 m3. Kolik m3 vody je nyní v nádrži?" },
+
+                { expr: "3/4 · (1 - 1/5) · 500", ans: "300", text: "Ze 500 litrů vína v sudu se 1/5 odčerpala a z přečerpávaného zbytku se 3/4 stočily do lahví. Kolik litrů vína se stočilo do lahví?" },
+
+                { expr: "40 : (1 - 1/3 - 1/2 · (1 - 1/3))", ans: "120", text: "Mirek četl knihu 3 dny. 1. den přečetl 1/3 knihy, 2. den 1/2 ZE ZBYTKU. 3. den dočetl zbývajících 40 stran. Kolik stran má kniha celkem?" },
+
+                { expr: "1200 - (2/5 · 1200) - 1/3 · (1200 - 2/5 · 1200)", ans: "480", text: "Vypěstovalo se 1200 kg brambor. 1. den se prodaly 2/5 úrody, 2. den 1/3 ZE ZBYTKU. Kolik kg brambor ještě zbývá k prodeji?" },
+
+                { expr: "8/3 - 1/2 + (3/4 · 8/3)", ans: "25/6", text: "Na stavbě bylo 2 a 2/3 t písku. Ráno se 1/2 t spotřebovala a odpoledne se přiviezlo množství odpovídající 3/4 původního stavu. Kolik tun písku je na stavbě?" },
+
+                { expr: "2/3 · (1 - 3/8) · 240", ans: "100", text: "Z 240 vyrobených aut bylo 3/8 červených. Ze zbylých nečervených aut měly 2/3 naftový motor. Kolik nečervených aut mělo naftový motor?" },
+
+                { expr: "60 : (1 - 1/4 - 1/3 · (1 - 1/4))", ans: "120", text: "Turista šel trasu 3 dny. 1. den ušel 1/4 trasy, 2. den 1/3 ZE ZBYTKU. 3. den mu zbývalo ujít posledních 60 km. Jak dlouhá byla celá trasa?" },
+
+                { expr: "900 - (1/2 · 900) - 2/5 · (900 - 1/2 · 900)", ans: "270", text: "Sklad měl 900 m2 plochy. 1. týden se zaplnila 1/2 plochy, 2. týden 2/5 Z NEZAPLNĚNÉHO ZBYTKU. Kolik m2 plochy skladu je ještě volných?" },
+
+                { expr: "7/2 + (1/3 · 7/2) - 5/4", ans: "41/12", text: "V lisu bylo 3 a 1/2 l moštu. Přilisovala se ještě 1/3 původního objemu a pak se 1 a 1/4 l odlilo. Kolik litrů moštu v lisu zůstalo?" },
+
+                { expr: "4/5 · (1 - 1/4) · 160", ans: "96", text: "Z 160 žáků se 1/4 učí německy. Ze zbylých žáků se 4/5 učí anglicky. Kolik žáků se učí anglicky?" },
+
+                { expr: "18 : (1 - 2/5 - 1/2 · (1 - 2/5))", ans: "60", text: "Z koláče se 1. den snědly 2/5, 2. den 1/2 ZE ZBYTKU. Na 3. den zůstalo 18 dkg koláče. Kolik dkg vážil celý koláč?" },
+
+                { expr: "480 - (3/8 · 480) - 1/5 · (480 - 3/8 · 480)", ans: "240", text: "Firma měla 480 zaměstnanců. V 1. vlně propustila 3/8 lidí, ve 2. vlně 1/5 ZE ZBYTKU. Kolik zaměstnanců ve firmě zůstalo?" },
+
+                { expr: "11/4 - (1/3 · 11/4) + 5/6", ans: "8/3", text: "Na cívce bylo 2 a 3/4 m drátu. Odstřihla se 1/3 délky drátu a pak se přidělalo 5/6 m nového drátu. Kolik metrů drátu je na cívce?" },
+
+                { expr: "3/5 · (1 - 1/6) · 300", ans: "150", text: "Z 300 sadbových stromků se 1/6 neujala. Ze zbylých ujatých stromků jich 3/5 už kvetou. Kolik stromků už kvete?" },
+
+                { expr: "50 : (1 - 1/5 - 1/4 · (1 - 1/5))", ans: "250/3", text: "Z nádrže se 1. hodinu vyčerpala 1/5 vody, 2. hodinu 1/4 ZE ZBYTKU. V nádrži zůstalo 50 litrů. Kolik litrů měla plná nádrž?" },
+
+                { expr: "800 - (1/4 · 800) - 2/3 · (800 - 1/4 · 800)", ans: "200", text: "V knihovně bylo 800 knih. 1. rok se vyřadila 1/4 knih, 2. rok 2/3 ZE ZBYTKU vyřazených látek. Kolik knih v knihovně zůstalo?" },
+
+                { expr: "13/3 - 3/2 + (2/5 · 13/3)", ans: "137/30", text: "Zásoba mouky byla 4 a 1/3 kg. Odebralo se 1 a 1/2 kg na pečení a pak se dokoupilo 2/5 původního množství. Kolik kg mouky je v zásobě?" },
+
+                { expr: "5/6 · (1 - 2/5) · 150", ans: "75", text: "Z 150 km trasy ujel cyklista dopoledne 2/5. Odpoledne ujel 5/6 ZODPOVÍDAJÍCÍHO ZBYTKU. Kolik km ujel odpoledne?" },
+
+                { expr: "36 : (1 - 1/3 - 1/4 · (1 - 1/3))", ans: "72", text: "Z rozpočtu se 1. měsíc utratila 1/3, 2. měsíc 1/4 ZE ZBYTKU. Na 3. měsíc zbývá 36 000 Kč. Jaký byl celkový rozpočet v tisících Kč?" },
+
+                { expr: "1000 - (3/10 · 1000) - 1/2 · (1000 - 3/10 · 1000)", ans: "350", text: "V cisterně bylo 1000 l paliva. První čerpací stanice odebrala 3/10, druhá 1/2 ZE ZBYTKU. Kolik litrů paliva v cisterně zůstalo?" },
+
+                { expr: "9/2 - (4/5 · 9/2) + 7/4", ans: "53/20", text: "V sudě bylo 4 a 1/2 l oleje. Spotřebovaly se 4/5 obsahu a pak se přilily 1 a 3/4 l oleje. Kolik litrů oleje je v sudě?" },
+
+                { expr: "7/8 · (1 - 1/3) · 240", ans: "140", text: "Ze 240 dětí na táboře se 1/3 věnuje výtvarnému kroužku. Ze zbylých dětí se 7/8 účastní sportovního dne. Kolik dětí sportuje?" },
+
+                { expr: "45 : (1 - 2/5 - 1/4 · (1 - 2/5))", ans: "100", text: "Z balíku látky se odstřihly 2/5, poté 1/4 ZE ZBYTKU. Zůstalo 45 metrů látky. Kolik metrů měl celý balík?" },
+
+                { expr: "500 - (1/5 · 500) - 3/4 · (500 - 1/5 · 500)", ans: "100", text: "Knihkupectví mělo 500 výtisků románu. 1.&nbsp;týden se prodalo 1/5, 2. týden 3/4 ZE ZBYTKU. Kolik výtisků knihkupectví ještě zbývá?" },
+
+                { expr: "17/4 - 1/3 + (1/2 · 17/4)", ans: "145/24", text: "Na pile bylo 4 a 1/4 m3 dřeva. Odvezla se 1/3 m3 a pak se přidalo množství rovnající se 1/2 původního stavu. Kolik m3 dřeva je na pile?" },
+
+                { expr: "2/5 · (1 - 1/4) · 800", ans: "240", text: "Z 800 vyrobených čipů bylo 1/4 vadných. Ze zbylých dobrých čipů se 2/5 ihned odoslaly zákazníkovi. Kolik čipů se odoslalo?" },
+
+                { expr: "70 : (1 - 1/2 - 3/10 · (1 - 1/2))", ans: "200", text: "Z úspory na dovolenou se 1. týden utratila 1/2, 2. týden 3/10 ZE ZBYTKU. Zůstalo 70 euro. Jaká byla původní úspora v eurech?" },
+
+                { expr: "720 - (2/9 · 720) - 1/4 · (720 - 2/9 · 720)", ans: "420", text: "Na farmě se sesbíralo 720 kg jablek. 2/9 se lisují na mošt, 1/4 ZE ZBYTKU se prodala. Kolik kg jablek zůstalo na skladě?" },
+
+                { expr: "19/5 - (2/3 · 19/5) + 4/3", ans: "13/5", text: "V nádrži bylo 3 a 4/5 m3 plynu. Odčerpaly se 2/3 objemu a pak se vpustily 1 a 1/3 m3 plynu. Kolik m3 plynu je v nádrži?" },
+
+                { expr: "3/4 · (1 - 2/7) · 420", ans: "225", text: "Z 420 testovaných pacientů se 2/7 uzdravily po 1. týdnu. Ze zbylých se 3/4 uzdravily po 2. týdnu. Kolik pacientů se uzdravilo po 2. týdnu?" },
+
+                { expr: "80 : (1 - 1/3 - 2/5 · (1 - 1/3))", ans: "200", text: "Z pozemku se 1. rok prodala 1/3, 2. rok 2/5 ZE ZBYTKU. Zůstalo 80 ha. Jaká byla původní rozloha pozemku?" },
+
+                { expr: "360 - (5/12 · 360) - 2/7 · (360 - 5/12 · 360)", ans: "150", text: "Škola objednala 360 učebnic. 5/12 dorazilo v pondělí, 2/7 ZE ZBYTKU ve středu. Kolik učebnic ještě chybí?" },
+
+                { expr: "23/6 + (1/4 · 23/6) - 2/3", ans: "33/8", text: "Nádoba obsahovala 3 a 5/6 l barvy. Doplnila se o 1/4 původního množství a pak se 2/3 l spotřebovaly. Kolik litrů barvy v nádobě zůstalo?" },
+
+                { expr: "4/9 · (1 - 3/10) · 450", ans: "140", text: "Z 450 stran rukopisu je 3/10 napsáno v latině. Ze zbylých stran je 4/9 napsáno v češtině. Kolik stran je v češtině?" }, // upraveno 500 -> 450 pro celé číslo
+
+                { expr: "30 : (1 - 2/5 - 1/2 · (1 - 2/5))", ans: "100", text: "Auto spotřebovalo 1. den 2/5 nádrže, 2. den 1/2 ZE ZBYTKU. V nádrži zůstalo 30 litrů paliva. Kolik litrů má plná nádrž?" },
+
+                { expr: "1500 - (1/3 · 1500) - 3/5 · (1500 - 1/3 · 1500)", ans: "400", text: "V sadu vysázeli 1500 stromků. 1/3 tvoří jabloně, 3/5 ZE ZBYTKU hrušně, zbytek švestky. Kolik švestek vysázeli?" },
+
+                { expr: "21/4 - 5/3 + (1/3 · 21/4)", ans: "16/3", text: "V kamionu bylo 5 a 1/4 t nákladu. Vyložily se 1 a 2/3 t a pak se naložilo množství odpovídající 1/3 původního nákladu. Kolik tun nákladu je v kamionu?" },
+
+                { expr: "5/8 · (1 - 1/5) · 400", ans: "200", text: "Z 400 účastníků konference se 1/5 odhlásila. Ze zbývajících účastníků se 5/8 ubytovalo v hotelu A. Kolik dětí/lidí se ubytovalo v hotelu A?" },
+
+                { expr: "48 : (1 - 1/4 - 1/3 · (1 - 1/4))", ans: "96", text: "Petr utratil 1. den 1/4 kapesného, 2. den 1/3 ZE ZBYTKU. Zůstalo mu 48 Kč. Kolik Kč činilo celé jeho kapesné?" }
+
+            ]
+
+        };
+
+
+
+        const COMPLETION_KEY = 'fractionTrainerCompleted_v1';
+        const COMPLETION_DURATION = 72 * 60 * 60 * 1000;
+
+        function getCompletedLevels() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(COMPLETION_KEY) || '{}');
+                const now = Date.now();
+                const cleaned = {};
+                ['levelA', 'levelB', 'levelC'].forEach(level => {
+                    const timestamp = saved[level];
+                    if (Number.isFinite(timestamp) && now - timestamp < COMPLETION_DURATION && now >= timestamp) {
+                        cleaned[level] = timestamp;
+                    }
+                });
+                localStorage.setItem(COMPLETION_KEY, JSON.stringify(cleaned));
+                return cleaned;
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function updateLevelBadges() {
+            const completed = getCompletedLevels();
+            ['levelA', 'levelB', 'levelC'].forEach(level => {
+                const badge = document.getElementById(`check-${level}`);
+                if (badge) badge.classList.toggle('hidden', !completed[level]);
+            });
+        }
+
+        function markLevelCompleted(level) {
+            const completed = getCompletedLevels();
+            completed[level] = Date.now();
+            try {
+                localStorage.setItem(COMPLETION_KEY, JSON.stringify(completed));
+            } catch (error) {
+                // Pokud úložiště není dostupné, hra pokračuje i bez uložení fajfky.
+            }
+            updateLevelBadges();
+        }
+
+        const TARGET_STREAK = 5;
+
+
+
+        const LEVEL_TITLES = {
+
+            levelA: "Úroveň A – Základní slovní úlohy",
+
+            levelB: "Úroveň B – Složitější úlohy s celky",
+
+            levelC: "Úroveň C – Výpočty zbytků a celků"
+
+        };
+
+
+
+        const LEVEL_ICONS = {
+
+            levelA: "A",
+
+            levelB: "B",
+
+            levelC: "C"
+
+        };
+
+
+
+        let currentLevel = 'levelA';
+
+        let currentStreak = 0;
+
+        let currentProblem = null;
+
+        let currentProblemHadMistake = false;
+
+        let soundEnabled = true;
+
+
+
+        const STATS_KEY = 'fractionTrainerStats_v1';
+
+        function loadLevelStats(level) {
+            const defaults = { correct: 0, mistakes: 0, bestStreak: 0 };
+            try {
+                const saved = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+                const levelStats = saved[level] || {};
+                return {
+                    correct: Number.isFinite(levelStats.correct) && levelStats.correct >= 0 ? levelStats.correct : 0,
+                    mistakes: Number.isFinite(levelStats.mistakes) && levelStats.mistakes >= 0 ? levelStats.mistakes : 0,
+                    bestStreak: Number.isFinite(levelStats.bestStreak) && levelStats.bestStreak >= 0 ? levelStats.bestStreak : 0
+                };
+            } catch (error) {
+                return defaults;
+            }
+        }
+
+        function saveLevelStats() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+                saved[currentLevel] = stats;
+                localStorage.setItem(STATS_KEY, JSON.stringify(saved));
+            } catch (error) {
+                // Hra pokračuje i bez dostupného úložiště.
+            }
+        }
+
+        let stats = loadLevelStats(currentLevel);
+
+
+
+        const body = document.getElementById('body');
+
+        const problemText = document.getElementById('problemText');
+
+        const answerInput = document.getElementById('answerInput');
+
+
+
+        const streakCounter = document.getElementById('streakCounter');
+
+        const progressBar = document.getElementById('progressBar');
+
+        const dotsContainer = document.getElementById('dotsContainer');
+
+        const feedbackMessage = document.getElementById('feedbackMessage');
+
+        const gameCard = document.getElementById('gameCard');
+
+        const winModal = document.getElementById('winModal');
+
+        const winModalCard = document.getElementById('winModalCard');
+
+
+
+        const modeTitle = document.getElementById('modeTitle');
+
+        const modeIcon = document.getElementById('modeIcon');
+
+        const targetStreakText = document.getElementById('targetStreakText');
+
+        const winStreakCount = document.getElementById('winStreakCount');
+
+
+
+        const statCorrect = document.getElementById('statCorrect');
+
+        const statMistakes = document.getElementById('statMistakes');
+
+        const statBestStreak = document.getElementById('statBestStreak');
+
+
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+
+
+        function playSound(type) {
+
+            if (!soundEnabled) return;
+
+            if (audioCtx.state === 'suspended') {
+
+                audioCtx.resume();
+
+            }
+
+
+
+            const osc = audioCtx.createOscillator();
+
+            const gain = audioCtx.createGain();
+
+            osc.connect(gain);
+
+            gain.connect(audioCtx.destination);
+
+
+
+            const now = audioCtx.currentTime;
+
+
+
+            if (type === 'correct') {
+
+                osc.type = 'sine';
+
+                osc.frequency.setValueAtTime(523.25, now);
+
+                osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.15);
+
+                gain.gain.setValueAtTime(0.15, now);
+
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+
+                osc.start(now);
+
+                osc.stop(now + 0.2);
+
+            } else if (type === 'wrong') {
+
+                osc.type = 'sawtooth';
+
+                osc.frequency.setValueAtTime(180, now);
+
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+
+                gain.gain.setValueAtTime(0.2, now);
+
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+
+                osc.start(now);
+
+                osc.stop(now + 0.25);
+
+            } else if (type === 'win') {
+
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+
+                notes.forEach((freq, index) => {
+
+                    const noteOsc = audioCtx.createOscillator();
+
+                    const noteGain = audioCtx.createGain();
+
+                    noteOsc.connect(noteGain);
+
+                    noteGain.connect(audioCtx.destination);
+
+                    noteOsc.type = 'triangle';
+
+                    noteOsc.frequency.setValueAtTime(freq, now + index * 0.1);
+
+                    noteGain.gain.setValueAtTime(0.2, now + index * 0.1);
+
+                    noteGain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.1 + 0.3);
+
+                    noteOsc.start(now + index * 0.1);
+
+                    noteOsc.stop(now + index * 0.1 + 0.3);
+
+                });
+
+            }
+
+        }
+
+
+
+        function switchLevel(level) {
+
+            if (level !== currentLevel) {
+                saveLevelStats();
+                stats = loadLevelStats(level);
+            }
+
+            currentLevel = level;
+
+
+
+            ['levelA', 'levelB', 'levelC'].forEach(l => {
+
+                const btn = document.getElementById(`btn-${l}`);
+
+                if (l === level) {
+
+                    btn.className = "py-2.5 rounded-xl transition-all bg-indigo-600 text-white shadow-md font-bold";
+
+                } else {
+
+                    btn.className = "py-2.5 rounded-xl transition-all text-slate-400 hover:text-white hover:bg-white/5";
+
+                }
+
+            });
+
+
+
+            modeTitle.textContent = LEVEL_TITLES[level];
+
+            modeIcon.textContent = LEVEL_ICONS[level];
+
+            targetStreakText.textContent = TARGET_STREAK;
+
+
+
+            resetGame();
+
+        }
+
+
+
+        document.getElementById('soundToggle').addEventListener('click', () => {
+
+            soundEnabled = !soundEnabled;
+
+            document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+
+            document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+
+            focusInput();
+
+        });
+
+
+
+        function initDots() {
+
+            dotsContainer.innerHTML = '';
+
+            for (let i = 0; i < TARGET_STREAK; i++) {
+
+                const dot = document.createElement('div');
+
+                dot.className = 'flex-1 h-3 rounded-full border border-slate-600 bg-slate-800 transition-all duration-300';
+
+                dotsContainer.appendChild(dot);
+
+            }
+
+        }
+
+
+
+
+
+        function renderSingleFrac(fracStr) {
+
+            if (fracStr.includes('/')) {
+
+                const [num, den] = fracStr.split('/');
+
+                return `<div class="fraction"><span class="fraction-num">${num}</span><span class="fraction-den">${den}</span></div>`;
+
+            }
+
+            return `<span>${fracStr}</span>`;
+
+        }
+
+
+
+        function generateProblem() {
+            const dataset = DATASETS[currentLevel];
+            const randomIndex = Math.floor(Math.random() * dataset.length);
+            currentProblem = dataset[randomIndex];
+            currentProblemHadMistake = false;
+
+            problemText.innerHTML = currentProblem.text;
+            answerInput.value = '';
+            focusInput();
+        }
+
+        function focusInput() {
+            setTimeout(() => {
+                answerInput.focus();
+            }, 10);
+        }
+
+        function submitAnswer() {
+            const raw = answerInput.value.trim().replace(/\s+/g, '');
+            if (raw === '') return;
+
+            // Přijímáme celé číslo nebo zlomek ve tvaru čitatel/jmenovatel.
+            if (!/^-?\d+(?:\/-?\d+)?$/.test(raw)) {
+                showFeedback('Zadej celé číslo nebo zlomek ve tvaru 3/4.', 'text-amber-400');
+                answerInput.focus();
+                return;
+            }
+
+            let userResult = raw;
+            if (raw.includes('/')) {
+                const [num, den] = raw.split('/');
+                if (Number(den) === 0) {
+                    showFeedback('Jmenovatel nesmí být nula.', 'text-amber-400');
+                    answerInput.focus();
+                    return;
+                }
+                if (den === '1') userResult = num;
+            }
+
+            if (userResult === currentProblem.ans) {
+                handleCorrectAnswer();
+            } else {
+                handleWrongAnswer();
+            }
+        }
+
+        function handleCorrectAnswer() {
+
+            playSound('correct');
+
+            if (currentProblemHadMistake) {
+                showFeedback('Správně, ale po předchozí chybě se úloha nezapočítává.', 'text-amber-400');
+                updateUI();
+                generateProblem();
+                return;
+            }
+
+            currentStreak++;
+            stats.correct++;
+
+
+
+            if (currentStreak > stats.bestStreak) {
+
+                stats.bestStreak = currentStreak;
+
+            }
+
+            saveLevelStats();
+
+
+
+            triggerFlash('flash-success');
+
+            showFeedback('Správně! ✨', 'text-emerald-400');
+
+
+
+            updateUI();
+
+
+
+            if (currentStreak >= TARGET_STREAK) {
+                markLevelCompleted(currentLevel);
+                setTimeout(triggerWin, 250);
+
+            } else {
+
+                generateProblem();
+
+            }
+
+        }
+
+
+
+        function handleWrongAnswer() {
+
+            playSound('wrong');
+
+            currentProblemHadMistake = true;
+
+            stats.mistakes++;
+
+            saveLevelStats();
+
+
+
+            const formattedAns = renderSingleFrac(currentProblem.ans);
+            const formattedExpr = currentProblem.expr;
+
+            showFeedback(`Správný postup: ${formattedExpr} <br><br> Výsledek má být <div class="inline-flex items-center text-rose-400 font-bold ml-1.5">${formattedAns}</div>`, 'text-rose-400');
+
+
+
+            gameCard.classList.remove('animate-shake');
+
+            void gameCard.offsetWidth;
+
+            gameCard.classList.add('animate-shake');
+
+
+
+            triggerFlash('flash-error');
+
+
+
+            currentStreak = 0;
+
+            updateUI();
+
+
+
+            answerInput.value = '';
+            focusInput();
+
+        }
+
+
+
+        function triggerFlash(className) {
+
+            body.classList.remove('flash-success', 'flash-error');
+
+            void body.offsetWidth;
+
+            body.classList.add(className);
+
+
+
+            setTimeout(() => {
+
+                body.classList.remove(className);
+
+            }, 450);
+
+        }
+
+
+
+        function updateUI() {
+
+            streakCounter.textContent = `${currentStreak} / ${TARGET_STREAK} 🔥`;
+
+
+
+            const percentage = (currentStreak / TARGET_STREAK) * 100;
+
+            progressBar.style.width = `${percentage}%`;
+
+
+
+            const dots = dotsContainer.children;
+
+            for (let i = 0; i < TARGET_STREAK; i++) {
+
+                if (i < currentStreak) {
+
+                    dots[i].className = 'flex-1 h-3 rounded-full bg-emerald-400 shadow-md shadow-emerald-400/50 border border-emerald-300 scale-105 transition-all duration-300';
+
+                } else {
+
+                    dots[i].className = 'flex-1 h-3 rounded-full border border-slate-600 bg-slate-800 transition-all duration-300';
+
+                }
+
+            }
+
+
+
+            statCorrect.textContent = stats.correct;
+
+            statMistakes.textContent = stats.mistakes;
+
+            statBestStreak.textContent = stats.bestStreak;
+
+        }
+
+
+
+        function showFeedback(text, colorClass) {
+
+            feedbackMessage.innerHTML = `<span class="${colorClass}">${text}</span>`;
+
+        }
+
+
+
+        function triggerWin() {
+
+            playSound('win');
+
+
+
+            winStreakCount.textContent = `${TARGET_STREAK} správných odpovědí`;
+
+
+
+            if (typeof confetti === 'function') {
+
+                confetti({
+
+                    particleCount: 120,
+
+                    spread: 80,
+
+                    origin: { y: 0.6 }
+
+                });
+
+            }
+
+
+
+            winModal.classList.remove('hidden');
+
+            setTimeout(() => {
+
+                winModal.classList.remove('opacity-0');
+
+                winModalCard.classList.remove('scale-90');
+
+                winModalCard.classList.add('scale-100');
+
+            }, 10);
+
+        }
+
+
+
+        function resetGame(fullReset = false) {
+
+            currentStreak = 0;
+
+            if (fullReset) {
+
+                winModal.classList.add('opacity-0');
+
+                winModalCard.classList.remove('scale-100');
+
+                winModalCard.classList.add('scale-90');
+
+                setTimeout(() => {
+
+                    winModal.classList.add('hidden');
+
+                }, 300);
+
+            }
+
+
+
+            showFeedback('Zadej výsledek jako celé číslo nebo zlomek v základním tvaru (např. 3/4).', 'text-slate-400');
+
+            initDots();
+
+            updateUI();
+
+            generateProblem();
+
+        }
+
+
+
+        document.addEventListener('click', (e) => {
+
+            if (!e.target.closest('button') && !e.target.closest('input') && winModal.classList.contains('hidden')) {
+
+                focusInput();
+
+            }
+
+        });
+
+
+
+        window.onload = () => {
+            updateLevelBadges();
+            switchLevel('levelA');
+
+        };
+
+    </script>
+
+</body>
+
+</html>
