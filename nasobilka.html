@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rozcvička: Násobilka pro poměry</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f172a;
+            min-height: 100vh;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .flash-success {
+            animation: flashGreen 0.4s ease-out forwards;
+        }
+
+        .flash-error {
+            animation: flashRed 0.4s ease-out forwards;
+        }
+
+        @keyframes flashGreen {
+            0% { background-color: #0f172a; }
+            50% { background-color: #064e3b; }
+            100% { background-color: #0f172a; }
+        }
+
+        @keyframes flashRed {
+            0% { background-color: #0f172a; }
+            30% { background-color: #7f1d1d; }
+            100% { background-color: #0f172a; }
+        }
+
+        .animate-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body id="body" class="text-slate-100 flex flex-col justify-between items-center p-4 md:p-6 min-h-screen">
+
+    <!-- Záhlaví s výběrem úrovně -->
+    <header class="w-full max-w-2xl flex flex-col gap-3 mb-2">
+        <div class="flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div id="modeIcon" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center font-display font-extrabold text-xl shadow-lg shadow-indigo-500/20">
+                    1
+                </div>
+                <div>
+                    <h1 class="font-display text-lg font-bold tracking-wide leading-tight" id="modeTitle">1. Malá násobilka</h1>
+                    <p class="text-xs text-slate-400">Rozcvička pro poměry • Cíl: <span id="targetStreakText" class="font-bold text-amber-400">5</span> v řadě</p>
+                </div>
+            </div>
+
+            <button id="soundToggle" class="p-2.5 rounded-xl glass-card text-slate-300 hover:text-white hover:bg-white/10 transition" title="Zapnout/vypnout zvuk">
+                <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                <svg id="soundOffIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
+            </button>
+        </div>
+
+        <!-- Záložky 5 úrovní -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 glass-card rounded-2xl text-center font-bold text-xs">
+            <button onclick="switchLevel('level1')" id="btn-level1" class="py-2.5 px-2 rounded-xl transition-all bg-indigo-600 text-white shadow-md">1. Základ (7·6) <span id="check-level1" class="hidden ml-1 text-emerald-300">✓</span></button>
+            <button onclick="switchLevel('level2')" id="btn-level2" class="py-2.5 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5">2. Do 25 (4·12) <span id="check-level2" class="hidden ml-1 text-emerald-300">✓</span></button>
+            <button onclick="switchLevel('level3')" id="btn-level3" class="py-2.5 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5">3. S nulami (50·5) <span id="check-level3" class="hidden ml-1 text-emerald-300">✓</span></button>
+            <button onclick="switchLevel('level4')" id="btn-level4" class="py-2.5 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5">4. Desetinná (0,25·6) <span id="check-level4" class="hidden ml-1 text-emerald-300">✓</span></button>
+            <button onclick="switchLevel('level5')" id="btn-level5" class="col-span-2 sm:col-span-1 py-2.5 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5">5. Měřítka (6·25 000) <span id="check-level5" class="hidden ml-1 text-emerald-300">✓</span></button>
+        </div>
+    </header>
+
+    <!-- Hlavní kontejner -->
+    <main class="w-full max-w-2xl my-auto flex flex-col gap-4">
+
+        <!-- Karta s Pokrokem a Streaky -->
+        <div class="glass-card rounded-2xl p-4 shadow-xl">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Série (Streak)</span>
+                <span id="streakCounter" class="font-display font-extrabold text-amber-400 text-lg">0 / 5 🔥</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900/80 rounded-full overflow-hidden p-0.5 border border-slate-700/50 mb-3">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-400 rounded-full w-0 transition-all duration-300 ease-out"></div>
+            </div>
+            <div id="dotsContainer" class="flex justify-between items-center px-1 gap-1"></div>
+        </div>
+
+        <!-- Hlavní hrací karta -->
+        <div id="gameCard" class="glass-card rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden transition-transform duration-200">
+
+            <div class="text-center my-1">
+                <!-- Příklad -->
+                <div id="problemText" class="text-white font-display font-extrabold text-4xl md:text-5xl tracking-wide mb-5 p-6 bg-slate-900/50 rounded-2xl border border-slate-700/50 min-h-[116px] flex items-center justify-center">
+                    <!-- Generuje JS -->
+                </div>
+            </div>
+
+            <!-- Formulář pro odpověď -->
+            <form id="answerForm" onsubmit="event.preventDefault(); submitAnswer();" class="mt-2">
+                <div class="flex flex-col items-center gap-4 max-w-sm mx-auto">
+
+                    <div class="flex items-center justify-center gap-3 w-full bg-slate-900/90 p-4 rounded-2xl border-2 border-indigo-500/50 shadow-inner">
+                        <span class="text-slate-400 font-bold text-2xl">=</span>
+                        <div class="w-full max-w-[240px]">
+                            <input
+                                type="text"
+                                id="answerInput"
+                                placeholder="Výsledek"
+                                autocomplete="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                inputmode="decimal"
+                                enterkeyhint="done"
+                                autofocus
+                                class="w-full text-center text-3xl font-display font-bold py-3 px-3 bg-slate-800/90 border border-slate-600 rounded-xl focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 text-white placeholder-slate-500 transition disabled:opacity-50"
+                            />
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="submitBtn"
+                        class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold text-lg shadow-lg shadow-indigo-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none">
+                        <span>Potvrdit (Enter)</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </button>
+                </div>
+            </form>
+
+            <div id="feedbackMessage" class="min-h-[2.75rem] mt-3 text-center flex items-center justify-center font-semibold text-sm">
+                <span class="text-slate-400">Vypočítej z hlavy a potvrď klávesou Enter.</span>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Statistiky v patce -->
+    <footer class="w-full max-w-2xl mt-3 text-center text-xs text-slate-400 flex justify-around p-3 glass-card rounded-xl">
+        <div>Celkem správně: <span id="statCorrect" class="font-bold text-emerald-400">0</span></div>
+        <div>Chyb: <span id="statMistakes" class="font-bold text-rose-400">0</span></div>
+        <div>Nejlepší Streak: <span id="statBestStreak" class="font-bold text-amber-400">0</span></div>
+    </footer>
+
+    <!-- Gratulační Modal -->
+    <div id="winModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="glass-card bg-slate-900/90 border border-emerald-500/30 rounded-3xl p-6 md:p-8 max-w-sm w-full text-center shadow-2xl transform scale-90 transition-transform duration-300" id="winModalCard">
+            <div class="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-lg shadow-emerald-500/20">
+                🏆
+            </div>
+            <h2 class="font-display text-3xl font-extrabold text-white mb-2">Skvělá práce!</h2>
+            <p class="text-slate-300 text-sm mb-6">Dosáhl/a jsi cílového streaku <strong id="winStreakCount" class="text-emerald-400">5 správných odpovědí</strong> v řadě!</p>
+
+            <button id="playAgainBtn" onclick="resetGame(true)" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-lg shadow-lg shadow-emerald-500/30 active:scale-95 transition focus:outline-none focus:ring-4 focus:ring-emerald-400/50">
+                Hrát znovu 🚀
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const DATASETS = {
+            // 1. Malá násobilka (klíčové spoje z úloh na poměry)
+            level1: [
+                { expr: "7 · 6", ans: "42" },
+                { expr: "6 · 7", ans: "42" },
+                { expr: "8 · 7", ans: "56" },
+                { expr: "7 · 8", ans: "56" },
+                { expr: "9 · 6", ans: "54" },
+                { expr: "6 · 9", ans: "54" },
+                { expr: "8 · 9", ans: "72" },
+                { expr: "9 · 8", ans: "72" },
+                { expr: "7 · 9", ans: "63" },
+                { expr: "9 · 7", ans: "63" },
+                { expr: "6 · 8", ans: "48" },
+                { expr: "8 · 6", ans: "48" },
+                { expr: "7 · 7", ans: "49" },
+                { expr: "8 · 8", ans: "64" },
+                { expr: "9 · 9", ans: "81" },
+                { expr: "4 · 9", ans: "36" },
+                { expr: "9 · 4", ans: "36" },
+                { expr: "3 · 8", ans: "24" },
+                { expr: "8 · 3", ans: "24" },
+                { expr: "4 · 7", ans: "28" },
+                { expr: "7 · 4", ans: "28" },
+                { expr: "6 · 6", ans: "36" },
+                { expr: "5 · 9", ans: "45" },
+                { expr: "9 · 5", ans: "45" },
+                { expr: "3 · 9", ans: "27" },
+                { expr: "9 · 3", ans: "27" },
+                { expr: "4 · 8", ans: "32" },
+                { expr: "8 · 4", ans: "32" },
+                { expr: "5 · 7", ans: "35" },
+                { expr: "7 · 5", ans: "35" }
+            ],
+
+            // 2. Dvojciferná čísla do 25 (4 · 12, 15 · 3, 18 · 2, 25 · 3...) na obě strany
+            level2: [
+                { expr: "4 · 12", ans: "48" },
+                { expr: "12 · 4", ans: "48" },
+                { expr: "3 · 12", ans: "36" },
+                { expr: "12 · 3", ans: "36" },
+                { expr: "5 · 12", ans: "60" },
+                { expr: "12 · 5", ans: "60" },
+                { expr: "6 · 12", ans: "72" },
+                { expr: "12 · 6", ans: "72" },
+                { expr: "3 · 15", ans: "45" },
+                { expr: "15 · 3", ans: "45" },
+                { expr: "4 · 15", ans: "60" },
+                { expr: "15 · 4", ans: "60" },
+                { expr: "5 · 15", ans: "75" },
+                { expr: "15 · 5", ans: "75" },
+                { expr: "6 · 15", ans: "90" },
+                { expr: "15 · 6", ans: "90" },
+                { expr: "3 · 14", ans: "42" },
+                { expr: "14 · 3", ans: "42" },
+                { expr: "4 · 14", ans: "56" },
+                { expr: "14 · 4", ans: "56" },
+                { expr: "3 · 16", ans: "48" },
+                { expr: "16 · 3", ans: "48" },
+                { expr: "4 · 16", ans: "64" },
+                { expr: "16 · 4", ans: "64" },
+                { expr: "3 · 18", ans: "54" },
+                { expr: "18 · 3", ans: "54" },
+                { expr: "4 · 18", ans: "72" },
+                { expr: "18 · 4", ans: "72" },
+                { expr: "3 · 24", ans: "72" },
+                { expr: "24 · 3", ans: "72" },
+                { expr: "4 · 24", ans: "96" },
+                { expr: "24 · 4", ans: "96" },
+                { expr: "3 · 25", ans: "75" },
+                { expr: "25 · 3", ans: "75" },
+                { expr: "4 · 25", ans: "100" },
+                { expr: "25 · 4", ans: "100" },
+                { expr: "6 · 25", ans: "150" },
+                { expr: "25 · 6", ans: "150" },
+                { expr: "8 · 25", ans: "200" },
+                { expr: "25 · 8", ans: "200" }
+            ],
+
+            // 3. Násobky 10 a 100 (50 · 5, 500 · 6 i 4 · 500) na obě strany
+            level3: [
+                { expr: "50 · 5", ans: "250" },
+                { expr: "5 · 50", ans: "250" },
+                { expr: "500 · 6", ans: "3000" },
+                { expr: "6 · 500", ans: "3000" },
+                { expr: "4 · 500", ans: "2000" },
+                { expr: "500 · 4", ans: "2000" },
+                { expr: "3 · 400", ans: "1200" },
+                { expr: "400 · 3", ans: "1200" },
+                { expr: "7 · 200", ans: "1400" },
+                { expr: "200 · 7", ans: "1400" },
+                { expr: "60 · 4", ans: "240" },
+                { expr: "4 · 60", ans: "240" },
+                { expr: "30 · 7", ans: "210" },
+                { expr: "7 · 30", ans: "210" },
+                { expr: "80 · 5", ans: "400" },
+                { expr: "5 · 80", ans: "400" },
+                { expr: "90 · 4", ans: "360" },
+                { expr: "4 · 90", ans: "360" },
+                { expr: "300 · 5", ans: "1500" },
+                { expr: "5 · 300", ans: "1500" },
+                { expr: "700 · 3", ans: "2100" },
+                { expr: "3 · 700", ans: "2100" },
+                { expr: "800 · 4", ans: "3200" },
+                { expr: "4 · 800", ans: "3200" },
+                { expr: "600 · 7", ans: "4200" },
+                { expr: "7 · 600", ans: "4200" },
+                { expr: "40 · 8", ans: "320" },
+                { expr: "8 · 40", ans: "320" },
+                { expr: "70 · 6", ans: "420" },
+                { expr: "6 · 70", ans: "420" },
+                { expr: "150 · 3", ans: "450" },
+                { expr: "3 · 150", ans: "450" },
+                { expr: "250 · 3", ans: "750" },
+                { expr: "3 · 250", ans: "750" },
+                { expr: "250 · 4", ans: "1000" },
+                { expr: "4 · 250", ans: "1000" },
+                { expr: "120 · 3", ans: "360" },
+                { expr: "3 · 120", ans: "360" },
+                { expr: "20 · 9", ans: "180" },
+                { expr: "9 · 20", ans: "180" }
+            ],
+
+            // 4. Desetinná čísla (0,25 · 6, 4 · 1,5...) na obě strany
+            level4: [
+                { expr: "0,25 · 6", ans: "1.5" },
+                { expr: "6 · 0,25", ans: "1.5" },
+                { expr: "0,25 · 4", ans: "1" },
+                { expr: "4 · 0,25", ans: "1" },
+                { expr: "0,25 · 8", ans: "2" },
+                { expr: "8 · 0,25", ans: "2" },
+                { expr: "0,25 · 10", ans: "2.5" },
+                { expr: "10 · 0,25", ans: "2.5" },
+                { expr: "1,5 · 4", ans: "6" },
+                { expr: "4 · 1,5", ans: "6" },
+                { expr: "1,5 · 6", ans: "9" },
+                { expr: "6 · 1,5", ans: "9" },
+                { expr: "1,5 · 3", ans: "4.5" },
+                { expr: "3 · 1,5", ans: "4.5" },
+                { expr: "2,5 · 4", ans: "10" },
+                { expr: "4 · 2,5", ans: "10" },
+                { expr: "2,5 · 6", ans: "15" },
+                { expr: "6 · 2,5", ans: "15" },
+                { expr: "2,5 · 8", ans: "20" },
+                { expr: "8 · 2,5", ans: "20" },
+                { expr: "0,5 · 7", ans: "3.5" },
+                { expr: "7 · 0,5", ans: "3.5" },
+                { expr: "0,5 · 9", ans: "4.5" },
+                { expr: "9 · 0,5", ans: "4.5" },
+                { expr: "0,4 · 5", ans: "2" },
+                { expr: "5 · 0,4", ans: "2" },
+                { expr: "0,4 · 8", ans: "3.2" },
+                { expr: "8 · 0,4", ans: "3.2" },
+                { expr: "0,3 · 6", ans: "1.8" },
+                { expr: "6 · 0,3", ans: "1.8" },
+                { expr: "0,2 · 15", ans: "3" },
+                { expr: "15 · 0,2", ans: "3" },
+                { expr: "3,5 · 2", ans: "7" },
+                { expr: "2 · 3,5", ans: "7" },
+                { expr: "4,5 · 2", ans: "9" },
+                { expr: "2 · 4,5", ans: "9" },
+                { expr: "0,75 · 4", ans: "3" },
+                { expr: "4 · 0,75", ans: "3" },
+                { expr: "1,2 · 5", ans: "6" },
+                { expr: "5 · 1,2", ans: "6" }
+            ],
+
+            // 5. Měřítkové nuly (6 · 25 000, 50 000 · 8...) na obě strany
+            level5: [
+                { expr: "6 · 25 000", ans: "150000" },
+                { expr: "25 000 · 6", ans: "150000" },
+                { expr: "4 · 25 000", ans: "100000" },
+                { expr: "25 000 · 4", ans: "100000" },
+                { expr: "8 · 25 000", ans: "200000" },
+                { expr: "25 000 · 8", ans: "200000" },
+                { expr: "3 · 25 000", ans: "75000" },
+                { expr: "25 000 · 3", ans: "75000" },
+                { expr: "8 · 50 000", ans: "400000" },
+                { expr: "50 000 · 8", ans: "400000" },
+                { expr: "4 · 50 000", ans: "200000" },
+                { expr: "50 000 · 4", ans: "200000" },
+                { expr: "6 · 50 000", ans: "300000" },
+                { expr: "50 000 · 6", ans: "300000" },
+                { expr: "5 · 50 000", ans: "250000" },
+                { expr: "50 000 · 5", ans: "250000" },
+                { expr: "3 · 200 000", ans: "600000" },
+                { expr: "200 000 · 3", ans: "600000" },
+                { expr: "4 · 200 000", ans: "800000" },
+                { expr: "200 000 · 4", ans: "800000" },
+                { expr: "5 · 200 000", ans: "1000000" },
+                { expr: "200 000 · 5", ans: "1000000" },
+                { expr: "6 · 500 000", ans: "3000000" },
+                { expr: "500 000 · 6", ans: "3000000" },
+                { expr: "3 · 500 000", ans: "1500000" },
+                { expr: "500 000 · 3", ans: "1500000" },
+                { expr: "4 · 10 000", ans: "40000" },
+                { expr: "10 000 · 4", ans: "40000" },
+                { expr: "5 · 2 000", ans: "10000" },
+                { expr: "2 000 · 5", ans: "10000" },
+                { expr: "4,5 · 100 000", ans: "450000" },
+                { expr: "100 000 · 4,5", ans: "450000" }
+            ]
+        };
+
+        const COMPLETION_KEY = 'ratioWarmupCompleted_v1';
+        const COMPLETION_DURATION = 72 * 60 * 60 * 1000;
+        const ALL_LEVELS = ['level1', 'level2', 'level3', 'level4', 'level5'];
+
+        function getCompletedLevels() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(COMPLETION_KEY) || '{}');
+                const now = Date.now();
+                const cleaned = {};
+                ALL_LEVELS.forEach(level => {
+                    const timestamp = saved[level];
+                    if (Number.isFinite(timestamp) && now - timestamp < COMPLETION_DURATION && now >= timestamp) {
+                        cleaned[level] = timestamp;
+                    }
+                });
+                localStorage.setItem(COMPLETION_KEY, JSON.stringify(cleaned));
+                return cleaned;
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function updateLevelBadges() {
+            const completed = getCompletedLevels();
+            ALL_LEVELS.forEach(level => {
+                const badge = document.getElementById(`check-${level}`);
+                if (badge) badge.classList.toggle('hidden', !completed[level]);
+            });
+        }
+
+        function markLevelCompleted(level) {
+            const completed = getCompletedLevels();
+            completed[level] = Date.now();
+            try {
+                localStorage.setItem(COMPLETION_KEY, JSON.stringify(completed));
+            } catch (error) {}
+            updateLevelBadges();
+        }
+
+        const TARGET_STREAK = 5;
+
+        const LEVEL_META = {
+            level1: { title: "1. Malá násobilka (7 · 6)", icon: "1" },
+            level2: { title: "2. Dvojciferná čísla do 25 (4 · 12)", icon: "2" },
+            level3: { title: "3. Násobky 10 a 100 (50 · 5, 4 · 500)", icon: "3" },
+            level4: { title: "4. Desetinná čísla (0,25 · 6)", icon: "4" },
+            level5: { title: "5. Měřítkové nuly (6 · 25 000)", icon: "5" }
+        };
+
+        let currentLevel = 'level1';
+        let currentStreak = 0;
+        let currentProblem = null;
+        let lastProblemIndex = -1;
+        let currentProblemHadMistake = false;
+        let isRoundLocked = false;
+        let soundEnabled = true;
+
+        const STATS_KEY = 'ratioWarmupStats_v1';
+
+        function loadLevelStats(level) {
+            const defaults = { correct: 0, mistakes: 0, bestStreak: 0 };
+            try {
+                const saved = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+                const levelStats = saved[level] || {};
+                return {
+                    correct: Number.isFinite(levelStats.correct) && levelStats.correct >= 0 ? levelStats.correct : 0,
+                    mistakes: Number.isFinite(levelStats.mistakes) && levelStats.mistakes >= 0 ? levelStats.mistakes : 0,
+                    bestStreak: Number.isFinite(levelStats.bestStreak) && levelStats.bestStreak >= 0 ? levelStats.bestStreak : 0
+                };
+            } catch (error) {
+                return defaults;
+            }
+        }
+
+        function saveLevelStats() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+                saved[currentLevel] = stats;
+                localStorage.setItem(STATS_KEY, JSON.stringify(saved));
+            } catch (error) {}
+        }
+
+        let stats = loadLevelStats(currentLevel);
+
+        const body = document.getElementById('body');
+        const problemText = document.getElementById('problemText');
+        const answerInput = document.getElementById('answerInput');
+        const submitBtn = document.getElementById('submitBtn');
+
+        const streakCounter = document.getElementById('streakCounter');
+        const progressBar = document.getElementById('progressBar');
+        const dotsContainer = document.getElementById('dotsContainer');
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        const gameCard = document.getElementById('gameCard');
+        const winModal = document.getElementById('winModal');
+        const winModalCard = document.getElementById('winModalCard');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+
+        const modeTitle = document.getElementById('modeTitle');
+        const modeIcon = document.getElementById('modeIcon');
+        const targetStreakText = document.getElementById('targetStreakText');
+        const winStreakCount = document.getElementById('winStreakCount');
+
+        const statCorrect = document.getElementById('statCorrect');
+        const statMistakes = document.getElementById('statMistakes');
+        const statBestStreak = document.getElementById('statBestStreak');
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.15);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'win') {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, index) => {
+                    const noteOsc = audioCtx.createOscillator();
+                    const noteGain = audioCtx.createGain();
+                    noteOsc.connect(noteGain);
+                    noteGain.connect(audioCtx.destination);
+                    noteOsc.type = 'triangle';
+                    noteOsc.frequency.setValueAtTime(freq, now + index * 0.1);
+                    noteGain.gain.setValueAtTime(0.2, now + index * 0.1);
+                    noteGain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.1 + 0.3);
+                    noteOsc.start(now + index * 0.1);
+                    noteOsc.stop(now + index * 0.1 + 0.3);
+                });
+            }
+        }
+
+        function setInputLocked(locked) {
+            isRoundLocked = locked;
+            answerInput.disabled = locked;
+            submitBtn.disabled = locked;
+            if (locked) {
+                answerInput.blur();
+            }
+        }
+
+        function switchLevel(level) {
+            if (level !== currentLevel) {
+                saveLevelStats();
+                stats = loadLevelStats(level);
+            }
+            currentLevel = level;
+            lastProblemIndex = -1;
+
+            const meta = LEVEL_META[level];
+
+            ALL_LEVELS.forEach(l => {
+                const btn = document.getElementById(`btn-${l}`);
+                const colSpan = l === 'level5' ? 'col-span-2 sm:col-span-1 ' : '';
+                if (l === level) {
+                    btn.className = `${colSpan}py-2.5 px-2 rounded-xl transition-all bg-indigo-600 text-white shadow-md font-bold`;
+                } else {
+                    btn.className = `${colSpan}py-2.5 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5`;
+                }
+            });
+
+            modeTitle.textContent = meta.title;
+            modeIcon.textContent = meta.icon;
+            targetStreakText.textContent = TARGET_STREAK;
+
+            resetGame(true);
+        }
+
+        document.getElementById('soundToggle').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+            if (!isRoundLocked) focusInput();
+        });
+
+        function initDots() {
+            dotsContainer.innerHTML = '';
+            for (let i = 0; i < TARGET_STREAK; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'flex-1 h-3 rounded-full border border-slate-600 bg-slate-800 transition-all duration-300';
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        function generateProblem() {
+            const dataset = DATASETS[currentLevel];
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * dataset.length);
+            } while (dataset.length > 1 && randomIndex === lastProblemIndex);
+
+            lastProblemIndex = randomIndex;
+            currentProblem = dataset[randomIndex];
+            currentProblemHadMistake = false;
+
+            problemText.textContent = currentProblem.expr;
+            answerInput.value = '';
+
+            setInputLocked(false);
+            showFeedback('Vypočítej z hlavy a potvrď klávesou Enter.', 'text-slate-400');
+            focusInput();
+        }
+
+        function focusInput() {
+            if (isRoundLocked || !winModal.classList.contains('hidden')) return;
+            setTimeout(() => {
+                if (!isRoundLocked && winModal.classList.contains('hidden')) {
+                    answerInput.focus();
+                }
+            }, 10);
+        }
+
+        function formatNumberCzech(numStr) {
+            const parts = numStr.replace('.', ',').split(',');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+            return parts.join(',');
+        }
+
+        function submitAnswer() {
+            if (isRoundLocked || !winModal.classList.contains('hidden')) return;
+
+            // Odstraníme mezery (kvůli zápisu tisíců např. "150 000") a sjednotíme čárku na tečku
+            const raw = answerInput.value.trim().replace(/\s+/g, '').replace(',', '.');
+            if (raw === '') return;
+
+            if (!/^-?\d+(?:\.\d+)?$/.test(raw)) {
+                showFeedback('Zadej platné číslo (např. 42 nebo 1,5).', 'text-amber-400');
+                answerInput.focus();
+                return;
+            }
+
+            const userVal = parseFloat(raw);
+            const expectedVal = parseFloat(currentProblem.ans);
+
+            if (Math.abs(userVal - expectedVal) < 1e-6) {
+                handleCorrectAnswer();
+            } else {
+                handleWrongAnswer();
+            }
+        }
+
+        function handleCorrectAnswer() {
+            setInputLocked(true);
+            playSound('correct');
+
+            if (currentProblemHadMistake) {
+                showFeedback('Správně, ale po předchozí chybě se příklad do série nezapočítává.', 'text-amber-400');
+                updateUI();
+                setTimeout(generateProblem, 800);
+                return;
+            }
+
+            currentStreak++;
+            stats.correct++;
+
+            if (currentStreak > stats.bestStreak) {
+                stats.bestStreak = currentStreak;
+            }
+            saveLevelStats();
+
+            triggerFlash('flash-success');
+            showFeedback('Správně! ✨', 'text-emerald-400');
+
+            updateUI();
+
+            if (currentStreak >= TARGET_STREAK) {
+                markLevelCompleted(currentLevel);
+                setTimeout(triggerWin, 250);
+            } else {
+                setTimeout(generateProblem, 350);
+            }
+        }
+
+        function handleWrongAnswer() {
+            playSound('wrong');
+            currentProblemHadMistake = true;
+            stats.mistakes++;
+            saveLevelStats();
+
+            const formattedAns = formatNumberCzech(currentProblem.ans);
+            showFeedback(`Správný výsledek: ${currentProblem.expr} = <strong class="text-rose-300 underline ml-1">${formattedAns}</strong>`, 'text-rose-400');
+
+            gameCard.classList.remove('animate-shake');
+            void gameCard.offsetWidth;
+            gameCard.classList.add('animate-shake');
+
+            triggerFlash('flash-error');
+
+            currentStreak = 0;
+            updateUI();
+
+            answerInput.value = '';
+            focusInput();
+        }
+
+        function triggerFlash(className) {
+            body.classList.remove('flash-success', 'flash-error');
+            void body.offsetWidth;
+            body.classList.add(className);
+
+            setTimeout(() => {
+                body.classList.remove(className);
+            }, 450);
+        }
+
+        function updateUI() {
+            streakCounter.textContent = `${currentStreak} / ${TARGET_STREAK} 🔥`;
+
+            const percentage = (currentStreak / TARGET_STREAK) * 100;
+            progressBar.style.width = `${percentage}%`;
+
+            const dots = dotsContainer.children;
+            for (let i = 0; i < TARGET_STREAK; i++) {
+                if (i < currentStreak) {
+                    dots[i].className = 'flex-1 h-3 rounded-full bg-emerald-400 shadow-md shadow-emerald-400/50 border border-emerald-300 scale-105 transition-all duration-300';
+                } else {
+                    dots[i].className = 'flex-1 h-3 rounded-full border border-slate-600 bg-slate-800 transition-all duration-300';
+                }
+            }
+
+            statCorrect.textContent = stats.correct;
+            statMistakes.textContent = stats.mistakes;
+            statBestStreak.textContent = stats.bestStreak;
+        }
+
+        function showFeedback(text, colorClass) {
+            feedbackMessage.innerHTML = `<span class="${colorClass}">${text}</span>`;
+        }
+
+        function triggerWin() {
+            playSound('win');
+
+            winStreakCount.textContent = `${TARGET_STREAK} správných odpovědí`;
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 120,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            winModal.classList.remove('hidden');
+            setTimeout(() => {
+                winModal.classList.remove('opacity-0');
+                winModalCard.classList.remove('scale-90');
+                winModalCard.classList.add('scale-100');
+                playAgainBtn.focus();
+            }, 10);
+        }
+
+        function resetGame(fullReset = false) {
+            currentStreak = 0;
+            if (fullReset) {
+                winModal.classList.add('opacity-0');
+                winModalCard.classList.remove('scale-100');
+                winModalCard.classList.add('scale-90');
+                setTimeout(() => {
+                    winModal.classList.add('hidden');
+                    focusInput();
+                }, 300);
+            }
+
+            initDots();
+            updateUI();
+            generateProblem();
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('button') && !e.target.closest('input') && winModal.classList.contains('hidden')) {
+                focusInput();
+            }
+        });
+
+        window.onload = () => {
+            updateLevelBadges();
+            switchLevel('level1');
+        };
+    </script>
+</body>
+</html>

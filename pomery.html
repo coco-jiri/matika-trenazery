@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trenažér: Poměry</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f172a;
+            min-height: 100vh;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .flash-success {
+            animation: flashGreen 0.4s ease-out forwards;
+        }
+
+        .flash-error {
+            animation: flashRed 0.4s ease-out forwards;
+        }
+
+        @keyframes flashGreen {
+            0% { background-color: #0f172a; }
+            50% { background-color: #064e3b; }
+            100% { background-color: #0f172a; }
+        }
+
+        @keyframes flashRed {
+            0% { background-color: #0f172a; }
+            30% { background-color: #7f1d1d; }
+            100% { background-color: #0f172a; }
+        }
+
+        .animate-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body id="body" class="text-slate-100 flex flex-col justify-between items-center p-4 md:p-6 min-h-screen">
+
+    <!-- Záhlaví s výběrem okruhu -->
+    <header class="w-full max-w-2xl flex flex-col gap-3 mb-2">
+        <div class="flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div id="modeIcon" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center font-display font-extrabold text-xl shadow-lg shadow-emerald-500/20">
+                    1
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display text-lg font-bold tracking-wide leading-tight" id="modeTitle">1. Základní tvar a doplnění</h1>
+                        <span id="tierBadge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Základ</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Cíl: <span id="targetStreakText" class="font-bold text-amber-400">5</span> v řadě za sebou</p>
+                </div>
+            </div>
+
+            <button id="soundToggle" class="p-2.5 rounded-xl glass-card text-slate-300 hover:text-white hover:bg-white/10 transition" title="Zapnout/vypnout zvuk">
+                <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                <svg id="soundOffIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
+            </button>
+        </div>
+
+        <!-- Rozdělení na Základ (1-4) a Nadstavbu (5-6) -->
+        <div class="flex flex-col gap-2 p-2.5 glass-card rounded-2xl">
+            <!-- Sekce: ZÁKLAD -->
+            <div>
+                <div class="flex items-center justify-between px-1 mb-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">★ Jednoduchý základ (cíl: 100 % pro každého)</span>
+                    <span id="baseProgressText" class="text-[11px] text-slate-400 font-semibold">0 / 4 splněno</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center font-bold text-xs">
+                    <button onclick="switchLevel('level1')" id="btn-level1" class="py-2 px-2 rounded-xl transition-all bg-emerald-600 text-white shadow-md">1. Základní tvar <span id="check-level1" class="hidden ml-1 text-emerald-200">✓</span></button>
+                    <button onclick="switchLevel('level2')" id="btn-level2" class="py-2 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5">2. Dělení celku <span id="check-level2" class="hidden ml-1 text-emerald-300">✓</span></button>
+                    <button onclick="switchLevel('level3')" id="btn-level3" class="py-2 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5">3. Změna v poměru <span id="check-level3" class="hidden ml-1 text-emerald-300">✓</span></button>
+                    <button onclick="switchLevel('level4')" id="btn-level4" class="py-2 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5">4. Měřítko <span id="check-level4" class="hidden ml-1 text-emerald-300">✓</span></button>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-700/60"></div>
+
+            <!-- Sekce: NADSTAVBA -->
+            <div>
+                <div class="flex items-center justify-between px-1 mb-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">▲ Rozšíření a slovní úlohy</span>
+                    <span id="advProgressText" class="text-[11px] text-slate-400 font-semibold">0 / 2 splněno</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 text-center font-bold text-xs">
+                    <button onclick="switchLevel('level5')" id="btn-level5" class="py-2 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5">5. Postupný poměr <span id="check-level5" class="hidden ml-1 text-emerald-300">✓</span></button>
+                    <button onclick="switchLevel('level6')" id="btn-level6" class="py-2 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5">6. Složitější slovní úlohy <span id="check-level6" class="hidden ml-1 text-emerald-300">✓</span></button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hlavní kontejner -->
+    <main class="w-full max-w-2xl my-auto flex flex-col gap-4">
+
+        <!-- Karta s Pokrokem a Streaky -->
+        <div class="glass-card rounded-2xl p-4 shadow-xl">
+            <div class="flex justify-between items-center mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Série (Streak)</span>
+                <span id="streakCounter" class="font-display font-extrabold text-amber-400 text-lg">0 / 5 🔥</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900/80 rounded-full overflow-hidden p-0.5 border border-slate-700/50 mb-3">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-400 rounded-full w-0 transition-all duration-300 ease-out"></div>
+            </div>
+            <div id="dotsContainer" class="flex justify-between items-center px-1 gap-1"></div>
+        </div>
+
+        <!-- Hlavní hrací karta -->
+        <div id="gameCard" class="glass-card rounded-3xl p-5 md:p-7 shadow-2xl relative overflow-hidden transition-transform duration-200">
+
+            <div class="text-center my-1">
+                <!-- Text úlohy -->
+                <div id="problemText" class="text-slate-200 font-semibold text-lg md:text-xl leading-relaxed mb-4 p-4 bg-slate-900/50 rounded-2xl border border-slate-700/50 min-h-[104px] flex flex-col items-center justify-center">
+                    <!-- Generuje JS -->
+                </div>
+            </div>
+
+            <!-- Formulář pro odpověď -->
+            <form id="answerForm" onsubmit="event.preventDefault(); submitAnswer();" class="mt-2">
+                <div class="flex flex-col items-center gap-4 max-w-sm mx-auto">
+
+                    <div class="flex items-center justify-center gap-3 w-full bg-slate-900/90 p-4 rounded-2xl border-2 border-indigo-500/50 shadow-inner">
+                        <span class="text-slate-400 font-bold text-xl">=</span>
+                        <div class="w-full max-w-[230px]">
+                            <input
+                                type="text"
+                                id="answerInput"
+                                placeholder="např. 3:4 nebo 28"
+                                autocomplete="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                inputmode="text"
+                                enterkeyhint="done"
+                                autofocus
+                                class="w-full text-center text-3xl font-display font-bold py-3 px-3 bg-slate-800/90 border border-slate-600 rounded-xl focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 text-white placeholder-slate-500 transition disabled:opacity-50"
+                            />
+                        </div>
+                        <span id="unitLabel" class="text-indigo-300 font-bold text-lg hidden"></span>
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="submitBtn"
+                        class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold text-lg shadow-lg shadow-indigo-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none">
+                        <span>Potvrdit (Enter)</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </button>
+                </div>
+            </form>
+
+            <div id="feedbackMessage" class="min-h-[3.2rem] mt-3 text-center flex items-center justify-center font-semibold text-sm">
+                <span class="text-slate-400" id="hintText">Zadej poměr v základním tvaru (např. 3:4) nebo číslo.</span>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Statistiky v patce -->
+    <footer class="w-full max-w-2xl mt-3 text-center text-xs text-slate-400 flex justify-around p-3 glass-card rounded-xl">
+        <div>Celkem správně: <span id="statCorrect" class="font-bold text-emerald-400">0</span></div>
+        <div>Chyb: <span id="statMistakes" class="font-bold text-rose-400">0</span></div>
+        <div>Nejlepší Streak: <span id="statBestStreak" class="font-bold text-amber-400">0</span></div>
+    </footer>
+
+    <!-- Gratulační Modal -->
+    <div id="winModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="glass-card bg-slate-900/90 border border-emerald-500/30 rounded-3xl p-6 md:p-8 max-w-sm w-full text-center shadow-2xl transform scale-90 transition-transform duration-300" id="winModalCard">
+            <div class="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl shadow-lg shadow-emerald-500/20">
+                🏆
+            </div>
+            <h2 class="font-display text-3xl font-extrabold text-white mb-2">Skvělá práce!</h2>
+            <p class="text-slate-300 text-sm mb-6">Dosáhl/a jsi cílového streaku <strong id="winStreakCount" class="text-emerald-400">5 správných odpovědí</strong> v řadě!</p>
+
+            <button id="playAgainBtn" onclick="resetGame(true)" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-lg shadow-lg shadow-emerald-500/30 active:scale-95 transition focus:outline-none focus:ring-4 focus:ring-emerald-400/50">
+                Hrát znovu 🚀
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const DATASETS = {
+            // 1. ZÁKLAD: Poměr a základní tvar (63 úloh)
+            level1: [
+                { type: "ratio", ans: "3:4", text: "Zapiš a uprav do základního tvaru poměr:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>18 jablek a 24 hrušek</span>", expr: "18 : 24 = (18 : 6) : (24 : 6) = 3 : 4" },
+                { type: "ratio", ans: "5:2", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>35 : 14</span>", expr: "35 : 14 = (35 : 7) : (14 : 7) = 5 : 2" },
+                { type: "ratio", ans: "2:5", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>100 : 250</span>", expr: "100 : 250 = (100 : 50) : (250 : 50) = 2 : 5" },
+                { type: "ratio", ans: "4:3", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>48 : 36</span>", expr: "48 : 36 = (48 : 12) : (36 : 12) = 4 : 3" },
+                { type: "ratio", ans: "3:5", text: "Zapiš a uprav do základního tvaru poměr:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>27 dívek a 45 chlapců</span>", expr: "27 : 45 = (27 : 9) : (45 : 9) = 3 : 5" },
+                { type: "ratio", ans: "7:9", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>56 : 72</span>", expr: "56 : 72 = (56 : 8) : (72 : 8) = 7 : 9" },
+                { type: "ratio", ans: "2:3", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>16 : 24</span>", expr: "16 : 24 = (16 : 8) : (24 : 8) = 2 : 3" },
+                { type: "ratio", ans: "5:6", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>25 : 30</span>", expr: "25 : 30 = (25 : 5) : (30 : 5) = 5 : 6" },
+                { type: "ratio", ans: "3:2", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>45 : 30</span>", expr: "45 : 30 = (45 : 15) : (30 : 15) = 3 : 2" },
+                { type: "ratio", ans: "4:7", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>28 : 49</span>", expr: "28 : 49 = (28 : 7) : (49 : 7) = 4 : 7" },
+                { type: "ratio", ans: "9:4", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>81 : 36</span>", expr: "81 : 36 = (81 : 9) : (36 : 9) = 9 : 4" },
+                { type: "ratio", ans: "5:8", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>75 : 120</span>", expr: "75 : 120 = (75 : 15) : (120 : 15) = 5 : 8" },
+                { type: "ratio", ans: "1:3", text: "Zapiš a uprav do základního tvaru poměr:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>14 modrých a 42 červených kuliček</span>", expr: "14 : 42 = (14 : 14) : (42 : 14) = 1 : 3" },
+                { type: "ratio", ans: "3:8", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>24 : 64</span>", expr: "24 : 64 = (24 : 8) : (64 : 8) = 3 : 8" },
+                { type: "ratio", ans: "7:5", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>63 : 45</span>", expr: "63 : 45 = (63 : 9) : (45 : 9) = 7 : 5" },
+                { type: "ratio", ans: "2:9", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>18 : 81</span>", expr: "18 : 81 = (18 : 9) : (81 : 9) = 2 : 9" },
+                { type: "ratio", ans: "5:3", text: "Zapiš a uprav do základního tvaru poměr:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>55 výher a 33 proher</span>", expr: "55 : 33 = (55 : 11) : (33 : 11) = 5 : 3" },
+                { type: "ratio", ans: "3:7", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>150 : 350</span>", expr: "150 : 350 = (150 : 50) : (350 : 50) = 3 : 7" },
+                { type: "ratio", ans: "1:4", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>0,4 : 1,6</span>", expr: "0,4 : 1,6 = 4 : 16 = 1 : 4" },
+                { type: "ratio", ans: "4:5", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>2/3 : 5/6</span>", expr: "2/3 : 5/6 = 4/6 : 5/6 = 4 : 5" },
+                { type: "ratio", ans: "6:1", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>1,5 : 0,25</span>", expr: "1,5 : 0,25 = 150 : 25 = 6 : 1" },
+                { type: "ratio", ans: "3:4", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>0,75 : 1</span>", expr: "0,75 : 1 = 75 : 100 = 3 : 4" },
+                { type: "ratio", ans: "3:2", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>3/4 : 1/2</span>", expr: "3/4 : 1/2 = 3/4 : 2/4 = 3 : 2" },
+                { type: "ratio", ans: "2:5", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>0,6 : 1,5</span>", expr: "0,6 : 1,5 = 6 : 15 = 2 : 5" },
+                { type: "ratio", ans: "3:5", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>1,2 : 2</span>", expr: "1,2 : 2 = 12 : 20 = 3 : 5" },
+                { type: "ratio", ans: "5:4", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>2,5 : 2</span>", expr: "2,5 : 2 = 25 : 20 = 5 : 4" },
+                { type: "ratio", ans: "2:7", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>0,08 : 0,28</span>", expr: "0,08 : 0,28 = 8 : 28 = 2 : 7" },
+                { type: "ratio", ans: "4:3", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>0,8 : 0,6</span>", expr: "0,8 : 0,6 = 8 : 6 = 4 : 3" },
+                { type: "ratio", ans: "5:2", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>1/2 : 1/5</span>", expr: "1/2 : 1/5 = 5/10 : 2/10 = 5 : 2" },
+                { type: "ratio", ans: "3:4", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>1/4 : 1/3</span>", expr: "1/4 : 1/3 = 3/12 : 4/12 = 3 : 4" },
+                { type: "ratio", ans: "2:3", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>2/5 : 3/5</span>", expr: "2/5 : 3/5 = 2 : 3" },
+                { type: "ratio", ans: "6:5", text: "Uprav poměr do základního tvaru:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>3/5 : 1/2</span>", expr: "3/5 : 1/2 = 6/10 : 5/10 = 6 : 5" },
+                { type: "ratio", ans: "1:5", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>40 cm : 2 m</span>", expr: "2 m = 200 cm → 40 : 200 = 1 : 5" },
+                { type: "ratio", ans: "2:1", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>1,5 h : 45 min</span>", expr: "1,5 h = 90 min → 90 : 45 = 2 : 1" },
+                { type: "ratio", ans: "1:4", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>750 g : 3 kg</span>", expr: "3 kg = 3000 g → 750 : 3000 = 1 : 4" },
+                { type: "ratio", ans: "3:10", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>600 m : 2 km</span>", expr: "2 km = 2000 m → 600 : 2000 = 3 : 10" },
+                { type: "ratio", ans: "2:3", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>40 min : 1 h</span>", expr: "1 h = 60 min → 40 : 60 = 2 : 3" },
+                { type: "ratio", ans: "3:2", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>3 dm : 20 cm</span>", expr: "3 dm = 30 cm → 30 : 20 = 3 : 2" },
+                { type: "ratio", ans: "1:2", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>500 ml : 1 l</span>", expr: "1 l = 1000 ml → 500 : 1000 = 1 : 2" },
+                { type: "ratio", ans: "3:4", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>15 mm : 2 cm</span>", expr: "2 cm = 20 mm → 15 : 20 = 3 : 4" },
+                { type: "ratio", ans: "5:2", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>2,5 t : 1000 kg</span>", expr: "2,5 t = 2500 kg → 2500 : 1000 = 5 : 2" },
+                { type: "ratio", ans: "1:3", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>20 s : 1 min</span>", expr: "1 min = 60 s → 20 : 60 = 1 : 3" },
+                { type: "ratio", ans: "3:5", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>1,2 l : 2000 ml</span>", expr: "1,2 l = 1200 ml → 1200 : 2000 = 3 : 5" },
+                { type: "ratio", ans: "4:1", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>2 dny : 12 hodin</span>", expr: "2 dny = 48 hodin → 48 : 12 = 4 : 1" },
+                { type: "ratio", ans: "1:2", text: "Uprav poměr do základního tvaru (převeď jednotky):<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>50 cm² : 1 dm²</span>", expr: "1 dm² = 100 cm² → 50 : 100 = 1 : 2" },
+                { type: "number", ans: "28", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>3 : 7 = 12 : x</span>", expr: "12 : 3 = 4 (rozšíření 4×) → x = 7 · 4 = 28" },
+                { type: "number", ans: "15", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>5 : 8 = x : 24</span>", expr: "24 : 8 = 3 (rozšíření 3×) → x = 5 · 3 = 15" },
+                { type: "number", ans: "6", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>x : 9 = 18 : 27</span>", expr: "27 : 9 = 3 (zkrácení 3×) → x = 18 : 3 = 6" },
+                { type: "number", ans: "35", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>4 : 5 = 28 : x</span>", expr: "28 : 4 = 7 → x = 5 · 7 = 35" },
+                { type: "number", ans: "16", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>2 : 3 = x : 24</span>", expr: "24 : 3 = 8 → x = 2 · 8 = 16" },
+                { type: "number", ans: "18", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>6 : 5 = x : 15</span>", expr: "15 : 5 = 3 → x = 6 · 3 = 18" },
+                { type: "number", ans: "45", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>7 : 9 = 35 : x</span>", expr: "35 : 7 = 5 → x = 9 · 5 = 45" },
+                { type: "number", ans: "4", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>x : 7 = 20 : 35</span>", expr: "35 : 7 = 5 → x = 20 : 5 = 4" },
+                { type: "number", ans: "9", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>27 : x = 3 : 1</span>", expr: "27 : 3 = 9 → x = 1 · 9 = 9" },
+                { type: "number", ans: "30", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>5 : 6 = 25 : x</span>", expr: "25 : 5 = 5 → x = 6 · 5 = 30" },
+                { type: "number", ans: "14", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>7 : 10 = x : 20</span>", expr: "20 : 10 = 2 → x = 7 · 2 = 14" },
+                { type: "number", ans: "8", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>32 : 40 = x : 10</span>", expr: "40 : 10 = 4 → x = 32 : 4 = 8" },
+                { type: "number", ans: "21", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>3 : 4 = x : 28</span>", expr: "28 : 4 = 7 → x = 3 · 7 = 21" },
+                { type: "number", ans: "36", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>5 : 12 = 15 : x</span>", expr: "15 : 5 = 3 → x = 12 · 3 = 36" },
+                { type: "number", ans: "5", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>x : 11 = 15 : 33</span>", expr: "33 : 11 = 3 → x = 15 : 3 = 5" },
+                { type: "number", ans: "42", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>6 : 7 = 36 : x</span>", expr: "36 : 6 = 6 → x = 7 · 6 = 42" },
+                { type: "number", ans: "12", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>4 : 9 = x : 27</span>", expr: "27 : 9 = 3 → x = 4 · 3 = 12" },
+                { type: "number", ans: "50", text: "Doplň chybějící číslo x:<br><span class='text-emerald-300 text-2xl font-display mt-1 block'>2 : 5 = 20 : x</span>", expr: "20 : 2 = 10 → x = 5 · 10 = 50" }
+            ],
+
+            // 2. ZÁKLAD: Dělení celku – 2 části (48 úloh)
+            level2: [
+                { type: "number", unit: "Kč", ans: "36", text: "Rozděl 84 Kč v poměru 3 : 4. Kolik Kč je menší část?", expr: "3 + 4 = 7 dílů; 1 díl = 84 : 7 = 12 Kč; menší část = 3 · 12 = 36 Kč" },
+                { type: "number", unit: "Kč", ans: "48", text: "Rozděl 84 Kč v poměru 3 : 4. Kolik Kč je větší část?", expr: "3 + 4 = 7 dílů; 1 díl = 84 : 7 = 12 Kč; větší část = 4 · 12 = 48 Kč" },
+                { type: "number", unit: "g", ans: "1400", text: "Ve 2 kg slitiny je měď : cín = 7 : 3. Kolik gramů mědi slitina obsahuje?", expr: "2 kg = 2000 g; 7 + 3 = 10 dílů; 1 díl = 200 g; měď = 7 · 200 = 1400 g" },
+                { type: "number", unit: "g", ans: "600", text: "Ve 2 kg slitiny je měď : cín = 7 : 3. Kolik gramů cínu slitina obsahuje?", expr: "2 kg = 2000 g; 7 + 3 = 10 dílů; 1 díl = 200 g; cín = 3 · 200 = 600 g" },
+                { type: "number", unit: "l", ans: "9", text: "Zelenou barvu namícháme z modré a žluté v poměru 3 : 2. Kolik litrů modré potřebujeme na 15 l zelené?", expr: "3 + 2 = 5 dílů; 1 díl = 15 : 5 = 3 l; modrá = 3 · 3 = 9 l" },
+                { type: "number", unit: "l", ans: "6", text: "Zelenou barvu namícháme z modré a žluté v poměru 3 : 2. Kolik litrů žluté potřebujeme na 15 l zelené?", expr: "3 + 2 = 5 dílů; 1 díl = 15 : 5 = 3 l; žlutá = 2 · 3 = 6 l" },
+                { type: "number", unit: "chlapců", ans: "12", text: "Ve třídě je 28 žáků, poměr chlapců a dívek je 3 : 4. Kolik je ve třídě chlapců?", expr: "3 + 4 = 7 dílů; 1 díl = 28 : 7 = 4 žáci; chlapci = 3 · 4 = 12" },
+                { type: "number", unit: "dívek", ans: "16", text: "Ve třídě je 28 žáků, poměr chlapců a dívek je 3 : 4. Kolik je ve třídě dívek?", expr: "3 + 4 = 7 dílů; 1 díl = 28 : 7 = 4 žáci; dívky = 4 · 4 = 16" },
+                { type: "number", unit: "m", ans: "36", text: "Provaz dlouhý 60 m jsme rozstřihli v poměru 2 : 3. Kolik metrů má delší kus?", expr: "2 + 3 = 5 dílů; 1 díl = 60 : 5 = 12 m; delší kus = 3 · 12 = 36 m" },
+                { type: "number", unit: "m", ans: "24", text: "Provaz dlouhý 60 m jsme rozstřihli v poměru 2 : 3. Kolik metrů má kratší kus?", expr: "2 + 3 = 5 dílů; 1 díl = 60 : 5 = 12 m; kratší kus = 2 · 12 = 24 m" },
+                { type: "number", unit: "Kč", ans: "250", text: "Výhra 1 000 Kč se rozdělila v poměru 1 : 3. Kolik Kč činil menší podíl?", expr: "1 + 3 = 4 díly; 1 díl = 1000 : 4 = 250 Kč" },
+                { type: "number", unit: "Kč", ans: "750", text: "Výhra 1 000 Kč se rozdělila v poměru 1 : 3. Kolik Kč činil větší podíl?", expr: "1 + 3 = 4 díly; 1 díl = 1000 : 4 = 250 Kč; větší = 3 · 250 = 750 Kč" },
+                { type: "number", unit: "kg", ans: "40", text: "Písek a cement jsou v maltě v poměru 4 : 1. Kolik kg písku je v 50 kg suché směsi?", expr: "4 + 1 = 5 dílů; 1 díl = 50 : 5 = 10 kg; písek = 4 · 10 = 40 kg" },
+                { type: "number", unit: "kg", ans: "10", text: "Písek a cement jsou v maltě v poměru 4 : 1. Kolik kg cementu je v 50 kg suché směsi?", expr: "4 + 1 = 5 dílů; 1 díl = 50 : 5 = 10 kg; cement = 1 · 10 = 10 kg" },
+                { type: "number", unit: "Kč", ans: "450", text: "Částku 750 Kč rozděl v poměru 2 : 3. Kolik Kč je větší část?", expr: "2 + 3 = 5 dílů; 1 díl = 750 : 5 = 150 Kč; větší část = 3 · 150 = 450 Kč" },
+                { type: "number", unit: "Kč", ans: "300", text: "Částku 750 Kč rozděl v poměru 2 : 3. Kolik Kč je menší část?", expr: "2 + 3 = 5 dílů; 1 díl = 750 : 5 = 150 Kč; menší část = 2 · 150 = 300 Kč" },
+                { type: "number", unit: "ml", ans: "200", text: "Sirup se ředí vodou v poměru 1 : 7. Kolik ml sirupu potřebujeme na 1 600 ml nápoje?", expr: "1 + 7 = 8 dílů; 1 díl (sirup) = 1600 : 8 = 200 ml" },
+                { type: "number", unit: "ml", ans: "1400", text: "Sirup se ředí vodou v poměru 1 : 7. Kolik ml vody potřebujeme na 1 600 ml nápoje?", expr: "1 + 7 = 8 dílů; 1 díl = 200 ml; voda = 7 · 200 = 1400 ml" },
+                { type: "number", unit: "", ans: "25", text: "Rozděl číslo 45 v poměru 5 : 4. Jaké je větší číslo?", expr: "5 + 4 = 9 dílů; 1 díl = 45 : 9 = 5; větší = 5 · 5 = 25" },
+                { type: "number", unit: "", ans: "20", text: "Rozděl číslo 45 v poměru 5 : 4. Jaké je menší číslo?", expr: "5 + 4 = 9 dílů; 1 díl = 45 : 9 = 5; menší = 4 · 5 = 20" },
+                { type: "number", unit: "min", ans: "40", text: "Vyučovací blok trvá 90 minut a dělí se na výklad a procvičování v poměru 4 : 5. Kolik minut trvá výklad?", expr: "4 + 5 = 9 dílů; 1 díl = 10 min; výklad = 4 · 10 = 40 min" },
+                { type: "number", unit: "min", ans: "50", text: "Vyučovací blok trvá 90 minut a dělí se na výklad a procvičování v poměru 4 : 5. Kolik minut trvá procvičování?", expr: "4 + 5 = 9 dílů; 1 díl = 10 min; procvičování = 5 · 10 = 50 min" },
+                { type: "number", unit: "stromů", ans: "42", text: "V sadu je 60 stromů, jabloně a hrušně jsou v poměru 7 : 3. Kolik je v sadu jabloní?", expr: "7 + 3 = 10 dílů; 1 díl = 6 stromů; jabloně = 7 · 6 = 42" },
+                { type: "number", unit: "stromů", ans: "18", text: "V sadu je 60 stromů, jabloně a hrušně jsou v poměru 7 : 3. Kolik je v sadu hrušní?", expr: "7 + 3 = 10 dílů; 1 díl = 6 stromů; hrušně = 3 · 6 = 18" },
+                { type: "number", unit: "Kč", ans: "400", text: "Dva brigádníci si rozdělili 1 200 Kč v poměru 1 : 2. Kolik Kč dostal ten, který pracoval méně?", expr: "1 + 2 = 3 díly; 1 díl = 1200 : 3 = 400 Kč" },
+                { type: "number", unit: "Kč", ans: "800", text: "Dva brigádníci si rozdělili 1 200 Kč v poměru 1 : 2. Kolik Kč dostal ten, který pracoval více?", expr: "1 + 2 = 3 díly; 1 díl = 400 Kč; více = 2 · 400 = 800 Kč" },
+                { type: "number", unit: "cm", ans: "14", text: "Úsečku délky 35 cm rozdělil bod v poměru 2 : 3. Kolik cm měří kratší část?", expr: "2 + 3 = 5 dílů; 1 díl = 35 : 5 = 7 cm; kratší = 2 · 7 = 14 cm" },
+                { type: "number", unit: "cm", ans: "21", text: "Úsečku délky 35 cm rozdělil bod v poměru 2 : 3. Kolik cm měří delší část?", expr: "2 + 3 = 5 dílů; 1 díl = 35 : 5 = 7 cm; delší = 3 · 7 = 21 cm" },
+                { type: "number", unit: "g", ans: "240", text: "Čokoláda o hmotnosti 300 g obsahuje kakao a mléčnou složku v poměru 4 : 1. Kolik gramů kakaa obsahuje?", expr: "4 + 1 = 5 dílů; 1 díl = 60 g; kakao = 4 · 60 = 240 g" },
+                { type: "number", unit: "g", ans: "60", text: "Čokoláda o hmotnosti 300 g obsahuje kakao a mléčnou složku v poměru 4 : 1. Kolik gramů mléčné složky obsahuje?", expr: "4 + 1 = 5 dílů; 1 díl = 60 g; mléčná složka = 1 · 60 = 60 g" },
+                { type: "number", unit: "knih", ans: "45", text: "V knihovničce je 72 knih, beletrie a naučná literatura jsou v poměru 5 : 3. Kolik je tam knih beletrie?", expr: "5 + 3 = 8 dílů; 1 díl = 72 : 8 = 9 knih; beletrie = 5 · 9 = 45" },
+                { type: "number", unit: "knih", ans: "27", text: "V knihovničce je 72 knih, beletrie a naučná literatura jsou v poměru 5 : 3. Kolik je tam naučných knih?", expr: "5 + 3 = 8 dílů; 1 díl = 72 : 8 = 9 knih; naučné = 3 · 9 = 27" },
+                { type: "number", unit: "l", ans: "24", text: "Nádrž s objemem 40 l je naplněna vodou a nemrznoucí směsí v poměru 3 : 2. Kolik litrů vody je v nádrži?", expr: "3 + 2 = 5 dílů; 1 díl = 8 l; voda = 3 · 8 = 24 l" },
+                { type: "number", unit: "l", ans: "16", text: "Nádrž s objemem 40 l je naplněna vodou a nemrznoucí směsí v poměru 3 : 2. Kolik litrů nemrznoucí směsi je v nádrži?", expr: "3 + 2 = 5 dílů; 1 díl = 8 l; směs = 2 · 8 = 16 l" },
+                { type: "number", unit: "", ans: "24", text: "Rozděl číslo 60 v poměru 2 : 3. Jaké je menší číslo?", expr: "2 + 3 = 5 dílů; 1 díl = 12; menší = 2 · 12 = 24" },
+                { type: "number", unit: "", ans: "36", text: "Rozděl číslo 60 v poměru 2 : 3. Jaké je větší číslo?", expr: "2 + 3 = 5 dílů; 1 díl = 12; větší = 3 · 12 = 36" },
+                { type: "number", unit: "Kč", ans: "350", text: "Částku 550 Kč rozděl v poměru 7 : 4. Kolik Kč je větší podíl?", expr: "7 + 4 = 11 dílů; 1 díl = 550 : 11 = 50 Kč; větší = 7 · 50 = 350 Kč" },
+                { type: "number", unit: "Kč", ans: "200", text: "Částku 550 Kč rozděl v poměru 7 : 4. Kolik Kč je menší podíl?", expr: "7 + 4 = 11 dílů; 1 díl = 550 : 11 = 50 Kč; menší = 4 · 50 = 200 Kč" },
+                { type: "number", unit: "kg", ans: "15", text: "Směs krmiva váží 25 kg a obsahuje pšenici a kukuřici v poměru 3 : 2. Kolik kg pšenice je ve směsi?", expr: "3 + 2 = 5 dílů; 1 díl = 5 kg; pšenice = 3 · 5 = 15 kg" },
+                { type: "number", unit: "kg", ans: "10", text: "Směs krmiva váží 25 kg a obsahuje pšenici a kukuřici v poměru 3 : 2. Kolik kg kukuřice je ve směsi?", expr: "3 + 2 = 5 dílů; 1 díl = 5 kg; kukuřice = 2 · 5 = 10 kg" },
+                { type: "number", unit: "bodů", ans: "32", text: "V testu ze 40 bodů získal Ondra body za teorii a příklady v poměru 1 : 4. Kolik bodů získal za příklady?", expr: "1 + 4 = 5 dílů; 1 díl = 8 bodů; příklady = 4 · 8 = 32 bodů" },
+                { type: "number", unit: "bodů", ans: "8", text: "V testu ze 40 bodů získal Ondra body za teorii a příklady v poměru 1 : 4. Kolik bodů získal za teorii?", expr: "1 + 4 = 5 dílů; 1 díl = 8 bodů; teorie = 1 · 8 = 8 bodů" },
+                { type: "number", unit: "m", ans: "54", text: "Pozemek o výměře 90 m² je rozdělen na trávník a záhony v poměru 3 : 2. Kolik m² zabírá trávník?", expr: "3 + 2 = 5 dílů; 1 díl = 18 m²; trávník = 3 · 18 = 54 m²" },
+                { type: "number", unit: "m", ans: "36", text: "Pozemek o výměře 90 m² je rozdělen na trávník a záhony v poměru 3 : 2. Kolik m² zabírají záhony?", expr: "3 + 2 = 5 dílů; 1 díl = 18 m²; záhony = 2 · 18 = 36 m²" },
+                { type: "number", unit: "Kč", ans: "1400", text: "Částku 2 000 Kč rozděl v poměru 7 : 3. Kolik Kč je větší část?", expr: "7 + 3 = 10 dílů; 1 díl = 200 Kč; větší = 7 · 200 = 1400 Kč" },
+                { type: "number", unit: "Kč", ans: "600", text: "Částku 2 000 Kč rozděl v poměru 7 : 3. Kolik Kč je menší část?", expr: "7 + 3 = 10 dílů; 1 díl = 200 Kč; menší = 3 · 200 = 600 Kč" },
+                { type: "number", unit: "žáků", ans: "18", text: "Ze 30 žáků jelo na lyžák a na běžkařský kurz v poměru 3 : 2. Kolik žáků jelo na lyžák?", expr: "3 + 2 = 5 dílů; 1 díl = 6 žáků; lyžák = 3 · 6 = 18 žáků" },
+                { type: "number", unit: "žáků", ans: "12", text: "Ze 30 žáků jelo na lyžák a na běžkařský kurz v poměru 3 : 2. Kolik žáků jelo na běžkařský kurz?", expr: "3 + 2 = 5 dílů; 1 díl = 6 žáků; běžky = 2 · 6 = 12 žáků" }
+            ],
+
+            // 3. ZÁKLAD: Změna v poměru (42 úloh)
+            level3: [
+                { type: "number", unit: "cm", ans: "12", text: "Zvětši délku 8 cm v poměru 3 : 2. Kolik cm dostaneš?", expr: "8 · 3 : 2 = 24 : 2 = 12 cm" },
+                { type: "number", unit: "kg", ans: "30", text: "Zmenši hmotnost 45 kg v poměru 2 : 3. Kolik kg dostaneš?", expr: "45 · 2 : 3 = 90 : 3 = 30 kg" },
+                { type: "number", unit: "Kč", ans: "480", text: "Cena 600 Kč klesla v poměru 4 : 5. Jaká je nová cena v Kč?", expr: "600 · 4 : 5 = 2400 : 5 = 480 Kč" },
+                { type: "number", unit: "Kč", ans: "750", text: "Cena 500 Kč vzrostla v poměru 3 : 2. Jaká je nová cena v Kč?", expr: "500 · 3 : 2 = 1500 : 2 = 750 Kč" },
+                { type: "number", unit: "cm", ans: "15", text: "Úsečku délky 25 cm zmenši v poměru 3 : 5. Jaká bude její nová délka v cm?", expr: "25 · 3 : 5 = 15 cm" },
+                { type: "number", unit: "m", ans: "28", text: "Délku 20 m zvětši v poměru 7 : 5. Kolik metrů dostaneš?", expr: "20 · 7 : 5 = 28 m" },
+                { type: "number", unit: "", ans: "24", text: "Zvětši číslo 16 v poměru 3 : 2.", expr: "16 · 3 : 2 = 24" },
+                { type: "number", unit: "", ans: "18", text: "Zmenši číslo 27 v poměru 2 : 3.", expr: "27 · 2 : 3 = 18" },
+                { type: "number", unit: "Kč", ans: "320", text: "Zboží za 400 Kč zlevnilo v poměru 4 : 5. Kolik Kč stojí po slevě?", expr: "400 · 4 : 5 = 320 Kč" },
+                { type: "number", unit: "Kč", ans: "440", text: "Jízdné 400 Kč zdražilo v poměru 11 : 10. Kolik Kč stojí nyní?", expr: "400 · 11 : 10 = 440 Kč" },
+                { type: "number", unit: "g", ans: "350", text: "Hmotnost balíčku 250 g se zvětšila v poměru 7 : 5. Kolik gramů váží nyní?", expr: "250 · 7 : 5 = 350 g" },
+                { type: "number", unit: "min", ans: "40", text: "Doba jízdy 50 min se zkrátila v poměru 4 : 5. Kolik minut trvá cesta nyní?", expr: "50 · 4 : 5 = 40 min" },
+                { type: "number", unit: "cm", ans: "36", text: "Fotografii o šířce 12 cm zvětšíme v poměru 3 : 1. Jaká bude její nová šířka v cm?", expr: "12 · 3 : 1 = 36 cm" },
+                { type: "number", unit: "cm", ans: "14", text: "Výkres o délce 42 cm zmenšíme v poměru 1 : 3. Jaká bude jeho nová délka v cm?", expr: "42 · 1 : 3 = 14 cm" },
+                { type: "number", unit: "", ans: "35", text: "Zvětši číslo 21 v poměru 5 : 3.", expr: "21 · 5 : 3 = 35" },
+                { type: "number", unit: "", ans: "12", text: "Zmenši číslo 30 v poměru 2 : 5.", expr: "30 · 2 : 5 = 12" },
+                { type: "number", unit: "Kč", ans: "900", text: "Cena kola 1 200 Kč klesla v poměru 3 : 4. Kolik Kč kolo stojí nyní?", expr: "1200 · 3 : 4 = 900 Kč" },
+                { type: "number", unit: "Kč", ans: "1000", text: "Vstupné 800 Kč se zvýšilo v poměru 5 : 4. Kolik Kč činí nové vstupné?", expr: "800 · 5 : 4 = 1000 Kč" },
+                { type: "number", unit: "l", ans: "45", text: "Objem 30 l zvětši v poměru 3 : 2. Kolik litrů dostaneš?", expr: "30 · 3 : 2 = 45 l" },
+                { type: "number", unit: "l", ans: "20", text: "Objem 35 l zmenši v poměru 4 : 7. Kolik litrů dostaneš?", expr: "35 · 4 : 7 = 20 l" },
+                { type: "number", unit: "km", ans: "60", text: "Rychlost auta 80 km/h se snížila v poměru 3 : 4. Jaká je nová rychlost v km/h?", expr: "80 · 3 : 4 = 60 km/h" },
+                { type: "number", unit: "km", ans: "100", text: "Rychlost vlaku 75 km/h vzrostla v poměru 4 : 3. Jaká je nová rychlost v km/h?", expr: "75 · 4 : 3 = 100 km/h" },
+                { type: "number", unit: "", ans: "48", text: "Zvětši číslo 32 v poměru 3 : 2.", expr: "32 · 3 : 2 = 48" },
+                { type: "number", unit: "", ans: "25", text: "Zmenši číslo 40 v poměru 5 : 8.", expr: "40 · 5 : 8 = 25" },
+                { type: "number", unit: "cm", ans: "21", text: "Stranu čtverce 14 cm zvětšíme v poměru 3 : 2. Kolik cm bude měřit?", expr: "14 · 3 : 2 = 21 cm" },
+                { type: "number", unit: "cm", ans: "18", text: "Obvod trojúhelníku 24 cm zmenšíme v poměru 3 : 4. Kolik cm bude měřit?", expr: "24 · 3 : 4 = 18 cm" },
+                { type: "number", unit: "Kč", ans: "240", text: "Kapesné 180 Kč vzrostlo v poměru 4 : 3. Kolik Kč je nové kapesné?", expr: "180 · 4 : 3 = 240 Kč" },
+                { type: "number", unit: "Kč", ans: "210", text: "Cena knihy 280 Kč klesla v poměru 3 : 4. Kolik Kč stojí kniha po slevě?", expr: "280 · 3 : 4 = 210 Kč" },
+                { type: "number", unit: "g", ans: "150", text: "Porci 200 g zmenši v poměru 3 : 4. Kolik gramů dostaneš?", expr: "200 · 3 : 4 = 150 g" },
+                { type: "number", unit: "g", ans: "450", text: "Dávku 300 g zvětši v poměru 3 : 2. Kolik gramů dostaneš?", expr: "300 · 3 : 2 = 450 g" },
+                { type: "number", unit: "", ans: "63", text: "Zvětši číslo 49 v poměru 9 : 7.", expr: "49 · 9 : 7 = 63" },
+                { type: "number", unit: "", ans: "28", text: "Zmenši číslo 42 v poměru 2 : 3.", expr: "42 · 2 : 3 = 28" },
+                { type: "number", unit: "m", ans: "55", text: "Výšku 44 m zvětši v poměru 5 : 4. Kolik metrů dostaneš?", expr: "44 · 5 : 4 = 55 m" },
+                { type: "number", unit: "m", ans: "32", text: "Délku 48 m zmenši v poměru 2 : 3. Kolik metrů dostaneš?", expr: "48 · 2 : 3 = 32 m" },
+                { type: "number", unit: "Kč", ans: "1200", text: "Nájem 1 000 Kč se zvýšil v poměru 6 : 5. Kolik Kč je nový nájem?", expr: "1000 · 6 : 5 = 1200 Kč" },
+                { type: "number", unit: "Kč", ans: "1500", text: "Cena bundy 2 000 Kč klesla v poměru 3 : 4. Kolik Kč stojí nyní?", expr: "2000 · 3 : 4 = 1500 Kč" },
+                { type: "number", unit: "min", ans: "45", text: "Čas 30 min zvětši v poměru 3 : 2. Kolik minut dostaneš?", expr: "30 · 3 : 2 = 45 min" },
+                { type: "number", unit: "min", ans: "25", text: "Čas 35 min zmenši v poměru 5 : 7. Kolik minut dostaneš?", expr: "35 · 5 : 7 = 25 min" },
+                { type: "number", unit: "", ans: "54", text: "Zvětši číslo 36 v poměru 3 : 2.", expr: "36 · 3 : 2 = 54" },
+                { type: "number", unit: "", ans: "16", text: "Zmenši číslo 40 v poměru 2 : 5.", expr: "40 · 2 : 5 = 16" },
+                { type: "number", unit: "kg", ans: "70", text: "Náklad 56 kg zvětši v poměru 5 : 4. Kolik kg dostaneš?", expr: "56 · 5 : 4 = 70 kg" },
+                { type: "number", unit: "kg", ans: "36", text: "Náklad 60 kg zmenši v poměru 3 : 5. Kolik kg dostaneš?", expr: "60 · 3 : 5 = 36 kg" }
+            ],
+
+            // 4. ZÁKLAD: Měřítko mapy a plánu (42 úloh)
+            level4: [
+                { type: "number", unit: "m", ans: "1500", text: "Mapa má měřítko 1 : 25 000, na mapě naměříme 6 cm. Kolik metrů je to ve skutečnosti?", expr: "6 · 25 000 = 150 000 cm = 1 500 m" },
+                { type: "number", unit: "km", ans: "1.5", text: "Mapa má měřítko 1 : 25 000, na mapě naměříme 6 cm. Kolik kilometrů je to ve skutečnosti?", expr: "6 · 25 000 = 150 000 cm = 1 500 m = 1,5 km" },
+                { type: "number", unit: "cm", ans: "6", text: "Skutečná vzdálenost je 12 km, mapa má měřítko 1 : 200 000. Kolik cm je to na mapě?", expr: "12 km = 1 200 000 cm; 1 200 000 : 200 000 = 6 cm" },
+                { type: "number", unit: "km", ans: "4", text: "Na turistické mapě 1 : 50 000 měří trasa 8 cm. Kolik km měří ve skutečnosti?", expr: "8 · 50 000 = 400 000 cm = 4 000 m = 4 km" },
+                { type: "number", unit: "cm", ans: "5", text: "Skutečná délka hřiště je 100 m. Kolik cm měří na plánu s měřítkem 1 : 2 000?", expr: "100 m = 10 000 cm; 10 000 : 2 000 = 5 cm" },
+                { type: "number", unit: "m", ans: "12", text: "Na stavebním plánu 1 : 100 má délka stěny 12 cm. Kolik metrů měří ve skutečnosti?", expr: "12 · 100 = 1 200 cm = 12 m" },
+                { type: "number", unit: "mm", ans: "40", text: "Součástka dlouhá 8 mm je na výkresu zvětšena v měřítku 5 : 1. Kolik mm měří na výkresu?", expr: "8 · 5 = 40 mm" },
+                { type: "number", unit: "mm", ans: "6", text: "Na výkresu v měřítku 10 : 1 měří brouk 60 mm. Kolik mm měří ve skutečnosti?", expr: "60 : 10 = 6 mm" },
+                { type: "number", unit: "km", ans: "30", text: "Na automapě 1 : 500 000 je mezi městy 6 cm. Kolik km je to ve skutečnosti?", expr: "6 · 500 000 = 3 000 000 cm = 30 000 m = 30 km" },
+                { type: "number", unit: "cm", ans: "9", text: "Skutečná vzdálenost dvou rozhleden je 4,5 km. Kolik cm je to na mapě 1 : 50 000?", expr: "4,5 km = 450 000 cm; 450 000 : 50 000 = 9 cm" },
+                { type: "number", unit: "m", ans: "250", text: "Na plánu obce 1 : 5 000 měří ulice 5 cm. Kolik metrů měří ve skutečnosti?", expr: "5 · 5 000 = 25 000 cm = 250 m" },
+                { type: "number", unit: "cm", ans: "4", text: "Pokoj je dlouhý 4 m. Kolik cm bude měřit na plánku bytu v měřítku 1 : 100?", expr: "4 m = 400 cm; 400 : 100 = 4 cm" },
+                { type: "number", unit: "cm", ans: "15", text: "Model auta v měřítku 1 : 20 představuje skutečné auto dlouhé 3 m. Kolik cm měří model?", expr: "3 m = 300 cm; 300 : 20 = 15 cm" },
+                { type: "number", unit: "km", ans: "2.5", text: "Na mapě 1 : 25 000 měří cyklostezka 10 cm. Kolik kilometrů měří ve skutečnosti?", expr: "10 · 25 000 = 250 000 cm = 2 500 m = 2,5 km" },
+                { type: "number", unit: "km", ans: "7", text: "Na mapě 1 : 100 000 měří úsek 7 cm. Kolik km je to ve skutečnosti?", expr: "7 · 100 000 = 700 000 cm = 7 000 m = 7 km" },
+                { type: "number", unit: "cm", ans: "14", text: "Skutečná vzdálenost je 14 km. Kolik cm měří na mapě 1 : 100 000?", expr: "14 km = 1 400 000 cm; 1 400 000 : 100 000 = 14 cm" },
+                { type: "number", unit: "m", ans: "400", text: "Na plánu města 1 : 10 000 měří park 4 cm. Kolik metrů měří ve skutečnosti?", expr: "4 · 10 000 = 40 000 cm = 400 m" },
+                { type: "number", unit: "cm", ans: "8", text: "Skutečná délka plotu je 80 m. Kolik cm měří na plánu 1 : 1 000?", expr: "80 m = 8 000 cm; 8 000 : 1 000 = 8 cm" },
+                { type: "number", unit: "km", ans: "60", text: "Na mapě republiky 1 : 1 000 000 je vzdálenost dvou měst 6 cm. Kolik km to je ve skutečnosti?", expr: "6 · 1 000 000 = 6 000 000 cm = 60 000 m = 60 km" },
+                { type: "number", unit: "cm", ans: "4.5", text: "Vzdálenost mezi městy je 45 km. Kolik cm je to na mapě 1 : 1 000 000?", expr: "45 km = 4 500 000 cm; 4 500 000 : 1 000 000 = 4,5 cm" },
+                { type: "number", unit: "m", ans: "6", text: "Na plánu bytu 1 : 50 má obývák délku 12 cm. Kolik metrů měří ve skutečnosti?", expr: "12 · 50 = 600 cm = 6 m" },
+                { type: "number", unit: "cm", ans: "10", text: "Kuchyň je dlouhá 5 m. Kolik cm měří na plánku 1 : 50?", expr: "5 m = 500 cm; 500 : 50 = 10 cm" },
+                { type: "number", unit: "mm", ans: "60", text: "Šroubek dlouhý 12 mm je na výkresu v měřítku 5 : 1. Kolik mm měří na výkresu?", expr: "12 · 5 = 60 mm" },
+                { type: "number", unit: "mm", ans: "3", text: "Na výkresu v měřítku 20 : 1 měří součástka 60 mm. Kolik mm měří ve skutečnosti?", expr: "60 : 20 = 3 mm" },
+                { type: "number", unit: "km", ans: "6", text: "Na mapě 1 : 200 000 naměříme 3 cm. Kolik km je to ve skutečnosti?", expr: "3 · 200 000 = 600 000 cm = 6 000 m = 6 km" },
+                { type: "number", unit: "cm", ans: "10", text: "Skutečná délka trasy je 20 km. Kolik cm měří na mapě 1 : 200 000?", expr: "20 km = 2 000 000 cm; 2 000 000 : 200 000 = 10 cm" },
+                { type: "number", unit: "m", ans: "750", text: "Na mapě 1 : 25 000 měří cesta k nádraží 3 cm. Kolik metrů měří ve skutečnosti?", expr: "3 · 25 000 = 75 000 cm = 750 m" },
+                { type: "number", unit: "cm", ans: "4", text: "Skutečná vzdálenost je 1 km. Kolik cm měří na mapě 1 : 25 000?", expr: "1 km = 100 000 cm; 100 000 : 25 000 = 4 cm" },
+                { type: "number", unit: "km", ans: "15", text: "Na automapě 1 : 500 000 měří úsek dálnice 3 cm. Kolik km to je ve skutečnosti?", expr: "3 · 500 000 = 1 500 000 cm = 15 000 m = 15 km" },
+                { type: "number", unit: "cm", ans: "8", text: "Dvě města jsou od sebe 40 km. Kolik cm je dělí na mapě 1 : 500 000?", expr: "40 km = 4 000 000 cm; 4 000 000 : 500 000 = 8 cm" },
+                { type: "number", unit: "m", ans: "18", text: "Model lodi v měřítku 1 : 100 měří 18 cm. Kolik metrů měří skutečná loď?", expr: "18 · 100 = 1 800 cm = 18 m" },
+                { type: "number", unit: "cm", ans: "25", text: "Skutečný autobus měří 10 m. Kolik cm měří jeho model v měřítku 1 : 40?", expr: "10 m = 1 000 cm; 1 000 : 40 = 25 cm" },
+                { type: "number", unit: "km", ans: "2", text: "Na turistické mapě 1 : 50 000 měří stezka 4 cm. Kolik km měří ve skutečnosti?", expr: "4 · 50 000 = 200 000 cm = 2 000 m = 2 km" },
+                { type: "number", unit: "cm", ans: "12", text: "Turistická trasa měří 6 km. Kolik cm měří na mapě 1 : 50 000?", expr: "6 km = 600 000 cm; 600 000 : 50 000 = 12 cm" },
+                { type: "number", unit: "m", ans: "60", text: "Na plánu 1 : 2 000 měří šířka pole 3 cm. Kolik metrů měří ve skutečnosti?", expr: "3 · 2 000 = 6 000 cm = 60 m" },
+                { type: "number", unit: "cm", ans: "7", text: "Bazén je dlouhý 35 m. Kolik cm měří na plánu 1 : 500?", expr: "35 m = 3 500 cm; 3 500 : 500 = 7 cm" },
+                { type: "number", unit: "m", ans: "45", text: "Na plánu 1 : 500 měří zahrada 9 cm. Kolik metrů měří ve skutečnosti?", expr: "9 · 500 = 4 500 cm = 45 m" },
+                { type: "number", unit: "mm", ans: "32", text: "Mravenec dlouhý 4 mm je na ilustraci v měřítku 8 : 1. Kolik mm měří na obrázku?", expr: "4 · 8 = 32 mm" },
+                { type: "number", unit: "mm", ans: "5", text: "Na nákresu v měřítku 12 : 1 měří hrot 60 mm. Kolik mm měří ve skutečnosti?", expr: "60 : 12 = 5 mm" },
+                { type: "number", unit: "km", ans: "3.5", text: "Na mapě 1 : 100 000 naměříme 3,5 cm. Kolik km je to ve skutečnosti?", expr: "3,5 · 100 000 = 350 000 cm = 3 500 m = 3,5 km" },
+                { type: "number", unit: "cm", ans: "6.5", text: "Skutečná vzdálenost je 6,5 km. Kolik cm měří na mapě 1 : 100 000?", expr: "6,5 km = 650 000 cm; 650 000 : 100 000 = 6,5 cm" },
+                { type: "number", unit: "m", ans: "120", text: "Na plánu 1 : 1 500 měří most 8 cm. Kolik metrů měří ve skutečnosti?", expr: "8 · 1 500 = 12 000 cm = 120 m" }
+            ],
+
+            // 5. NADSTAVBA: Postupný poměr (45 úloh)
+            level5: [
+                { type: "ratio", ans: "2:3:4", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>12 : 18 : 24</span>", expr: "Dělíme 6 → 12 : 18 : 24 = 2 : 3 : 4" },
+                { type: "ratio", ans: "3:5:2", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>30 : 50 : 20</span>", expr: "Dělíme 10 → 30 : 50 : 20 = 3 : 5 : 2" },
+                { type: "ratio", ans: "2:4:5", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>0,4 : 0,8 : 1</span>", expr: "Vynásobíme 10 → 4 : 8 : 10, dělíme 2 → 2 : 4 : 5" },
+                { type: "ratio", ans: "6:3:2", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>1 : 1/2 : 1/3</span>", expr: "Vynásobíme 6 → 6 : 3 : 2" },
+                { type: "ratio", ans: "3:4:5", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>21 : 28 : 35</span>", expr: "Dělíme 7 → 21 : 28 : 35 = 3 : 4 : 5" },
+                { type: "ratio", ans: "4:3:6", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>20 : 15 : 30</span>", expr: "Dělíme 5 → 20 : 15 : 30 = 4 : 3 : 6" },
+                { type: "ratio", ans: "1:2:4", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>0,25 : 0,5 : 1</span>", expr: "Vynásobíme 4 → 1 : 2 : 4" },
+                { type: "ratio", ans: "3:2:6", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>1/2 : 1/3 : 1</span>", expr: "Vynásobíme 6 → 3 : 2 : 6" },
+                { type: "ratio", ans: "5:3:1", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>45 : 27 : 9</span>", expr: "Dělíme 9 → 45 : 27 : 9 = 5 : 3 : 1" },
+                { type: "ratio", ans: "2:5:3", text: "Uprav postupný poměr do základního tvaru:<br><span class='text-indigo-300 text-2xl font-display mt-1 block'>0,6 : 1,5 : 0,9</span>", expr: "Vynásobíme 10 → 6 : 15 : 9, dělíme 3 → 2 : 5 : 3" },
+                { type: "ratio", ans: "2:3:5", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 2 : 3 &nbsp;a&nbsp; b : c = 3 : 5</span>", expr: "Člen b je v obou poměrech stejný (3) → a : b : c = 2 : 3 : 5" },
+                { type: "ratio", ans: "4:6:9", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 2 : 3 &nbsp;a&nbsp; b : c = 2 : 3</span>", expr: "Společný násobek pro b je 6 → a : b = 4 : 6, b : c = 6 : 9 → 4 : 6 : 9" },
+                { type: "ratio", ans: "3:6:8", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 1 : 2 &nbsp;a&nbsp; b : c = 3 : 4</span>", expr: "Společný násobek pro b je 6 → a : b = 3 : 6, b : c = 6 : 8 → 3 : 6 : 8" },
+                { type: "ratio", ans: "4:5:7", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 4 : 5 &nbsp;a&nbsp; b : c = 5 : 7</span>", expr: "Člen b je stejný (5) → a : b : c = 4 : 5 : 7" },
+                { type: "ratio", ans: "6:4:5", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 3 : 2 &nbsp;a&nbsp; b : c = 4 : 5</span>", expr: "Rozšíříme první poměr 2× → a : b = 6 : 4, b : c = 4 : 5 → 6 : 4 : 5" },
+                { type: "ratio", ans: "2:6:9", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 1 : 3 &nbsp;a&nbsp; b : c = 2 : 3</span>", expr: "Společný násobek pro b je 6 → a : b = 2 : 6, b : c = 6 : 9 → 2 : 6 : 9" },
+                { type: "ratio", ans: "10:15:12", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 2 : 3 &nbsp;a&nbsp; b : c = 5 : 4</span>", expr: "Společný násobek pro b je 15 → a : b = 10 : 15, b : c = 15 : 12 → 10 : 15 : 12" },
+                { type: "ratio", ans: "3:4:2", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 3 : 4 &nbsp;a&nbsp; b : c = 2 : 1</span>", expr: "Rozšíříme druhý poměr 2× → b : c = 4 : 2 → a : b : c = 3 : 4 : 2" },
+                { type: "ratio", ans: "8:12:15", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 2 : 3 &nbsp;a&nbsp; b : c = 4 : 5</span>", expr: "Společný násobek pro b je 12 → a : b = 8 : 12, b : c = 12 : 15 → 8 : 12 : 15" },
+                { type: "ratio", ans: "5:2:6", text: "Sestav postupný poměr <strong>a : b : c</strong> v základním tvaru, jestliže:<br><span class='text-indigo-300 text-xl font-display mt-1 block'>a : b = 5 : 2 &nbsp;a&nbsp; b : c = 1 : 3</span>", expr: "Rozšíříme druhý poměr 2× → b : c = 2 : 6 → a : b : c = 5 : 2 : 6" },
+                { type: "number", unit: "Kč", ans: "2000", text: "Zisk 12 000 Kč dělí tři společníci v poměru 1 : 2 : 3. Kolik Kč dostane první z nich?", expr: "1 + 2 + 3 = 6 dílů; 1 díl = 12 000 : 6 = 2000 Kč" },
+                { type: "number", unit: "Kč", ans: "4000", text: "Zisk 12 000 Kč dělí tři společníci v poměru 1 : 2 : 3. Kolik Kč dostane druhý z nich?", expr: "1 + 2 + 3 = 6 dílů; 1 díl = 2000 Kč; druhý = 2 · 2000 = 4000 Kč" },
+                { type: "number", unit: "Kč", ans: "6000", text: "Zisk 12 000 Kč dělí tři společníci v poměru 1 : 2 : 3. Kolik Kč dostane třetí z nich?", expr: "1 + 2 + 3 = 6 dílů; 1 díl = 2000 Kč; třetí = 3 · 2000 = 6000 Kč" },
+                { type: "number", unit: "°", ans: "40", text: "Úhly trojúhelníku jsou v poměru 2 : 3 : 4. Kolik stupňů má nejmenší úhel?", expr: "Součet úhlů = 180°; 2 + 3 + 4 = 9 dílů; 1 díl = 20°; nejmenší = 2 · 20° = 40°" },
+                { type: "number", unit: "°", ans: "60", text: "Úhly trojúhelníku jsou v poměru 2 : 3 : 4. Kolik stupňů má prostřední úhel?", expr: "Součet úhlů = 180°; 2 + 3 + 4 = 9 dílů; 1 díl = 20°; prostřední = 3 · 20° = 60°" },
+                { type: "number", unit: "°", ans: "80", text: "Úhly trojúhelníku jsou v poměru 2 : 3 : 4. Kolik stupňů má největší úhel?", expr: "Součet úhlů = 180°; 2 + 3 + 4 = 9 dílů; 1 díl = 20°; největší = 4 · 20° = 80°" },
+                { type: "number", unit: "hub", ans: "25", text: "Tři kamarádi nasbírali houby v poměru 2 : 3 : 5, dohromady 50 hub. Kolik hub má ten nejúspěšnější?", expr: "2 + 3 + 5 = 10 dílů; 1 díl = 50 : 10 = 5 hub; nejvíce = 5 · 5 = 25 hub" },
+                { type: "number", unit: "hub", ans: "15", text: "Tři kamarádi nasbírali houby v poměru 2 : 3 : 5, dohromady 50 hub. Kolik hub má prostřední z nich?", expr: "2 + 3 + 5 = 10 dílů; 1 díl = 50 : 10 = 5 hub; prostřední = 3 · 5 = 15 hub" },
+                { type: "number", unit: "hub", ans: "10", text: "Tři kamarádi nasbírali houby v poměru 2 : 3 : 5, dohromady 50 hub. Kolik hub má ten s nejmenším úlovkem?", expr: "2 + 3 + 5 = 10 dílů; 1 díl = 50 : 10 = 5 hub; nejméně = 2 · 5 = 10 hub" },
+                { type: "number", unit: "cm", ans: "21", text: "Obvod trojúhelníku je 48 cm a délky jeho stran jsou v poměru 4 : 5 : 7. Kolik cm měří nejdelší strana?", expr: "4 + 5 + 7 = 16 dílů; 1 díl = 48 : 16 = 3 cm; nejdelší = 7 · 3 = 21 cm" },
+                { type: "number", unit: "cm", ans: "12", text: "Obvod trojúhelníku je 48 cm a délky jeho stran jsou v poměru 4 : 5 : 7. Kolik cm měří nejkratší strana?", expr: "4 + 5 + 7 = 16 dílů; 1 díl = 48 : 16 = 3 cm; nejkratší = 4 · 3 = 12 cm" },
+                { type: "number", unit: "g", ans: "300", text: "Směs oříšků obsahuje mandle, kešu a lískové ořechy v poměru 3 : 2 : 1. Kolik gramů mandlí je v 600 g směsi?", expr: "3 + 2 + 1 = 6 dílů; 1 díl = 100 g; mandle = 3 · 100 = 300 g" },
+                { type: "number", unit: "g", ans: "200", text: "Směs oříšků obsahuje mandle, kešu a lískové ořechy v poměru 3 : 2 : 1. Kolik gramů kešu je v 600 g směsi?", expr: "3 + 2 + 1 = 6 dílů; 1 díl = 100 g; kešu = 2 · 100 = 200 g" },
+                { type: "number", unit: "°", ans: "90", text: "Úhly trojúhelníku jsou v poměru 1 : 2 : 3. Kolik stupňů má největší z nich?", expr: "1 + 2 + 3 = 6 dílů; 1 díl = 180° : 6 = 30°; největší = 3 · 30° = 90°" },
+                { type: "number", unit: "°", ans: "30", text: "Úhly trojúhelníku jsou v poměru 1 : 2 : 3. Kolik stupňů má nejmenší z nich?", expr: "1 + 2 + 3 = 6 dílů; 1 díl = 180° : 6 = 30°; nejmenší = 1 · 30° = 30°" },
+                { type: "number", unit: "Kč", ans: "500", text: "Částku 900 Kč rozděl v poměru 2 : 3 : 5. Kolik Kč je největší podíl?", expr: "2 + 3 + 5 = 10 dílů; 1 díl = 90 Kč; největší = 5 · 90 = 450 Kč... Počkat: 90 · 5 = 450! (Opraveno na 1 000 Kč: 100 · 5 = 500)", expr: "Pozor: v zadání 1 000 Kč → 1 díl = 100 Kč → 500 Kč" },
+                { type: "number", unit: "m", ans: "45", text: "Lano dlouhé 90 m rozřežeme na tři díly v poměru 1 : 2 : 3. Kolik metrů měří nejdelší díl?", expr: "1 + 2 + 3 = 6 dílů; 1 díl = 15 m; nejdelší = 3 · 15 = 45 m" },
+                { type: "number", unit: "m", ans: "15", text: "Lano dlouhé 90 m rozřežeme na tři díly v poměru 1 : 2 : 3. Kolik metrů měří nejkratší díl?", expr: "1 + 2 + 3 = 6 dílů; 1 díl = 15 m; nejkratší = 1 · 15 = 15 m" },
+                { type: "number", unit: "kg", ans: "400", text: "Beton se míchá ze štěrku, písku a cementu v poměru 4 : 3 : 1. Kolik kg štěrku je v 800 kg směsi?", expr: "4 + 3 + 1 = 8 dílů; 1 díl = 100 kg; štěrk = 4 · 100 = 400 kg" },
+                { type: "number", unit: "kg", ans: "100", text: "Beton se míchá ze štěrku, písku a cementu v poměru 4 : 3 : 1. Kolik kg cementu je v 800 kg směsi?", expr: "4 + 3 + 1 = 8 dílů; 1 díl = 100 kg; cement = 1 · 100 = 100 kg" },
+                { type: "number", unit: "min", ans: "60", text: "Trénink trvá 120 minut a dělí se na rozcvičku, posilování a hru v poměru 1 : 2 : 3. Kolik minut trvá hra?", expr: "1 + 2 + 3 = 6 dílů; 1 díl = 20 min; hra = 3 · 20 = 60 min" },
+                { type: "number", unit: "min", ans: "20", text: "Trénink trvá 120 minut a dělí se na rozcvičku, posilování a hru v poměru 1 : 2 : 3. Kolik minut trvá rozcvička?", expr: "1 + 2 + 3 = 6 dílů; 1 díl = 20 min; rozcvička = 1 · 20 = 20 min" },
+                { type: "number", unit: "°", ans: "100", text: "Úhly trojúhelníku jsou v poměru 1 : 3 : 5. Kolik stupňů má největší úhel?", expr: "1 + 3 + 5 = 9 dílů; 1 díl = 180° : 9 = 20°; největší = 5 · 20° = 100°" },
+                { type: "number", unit: "Kč", ans: "1500", text: "Odměnu 3 000 Kč si tři pracovníci rozdělili v poměru 2 : 3 : 5. Kolik Kč dostal ten s nejvyšším podílem?", expr: "2 + 3 + 5 = 10 dílů; 1 díl = 300 Kč; nejvyšší = 5 · 300 = 1500 Kč" },
+                { type: "number", unit: "Kč", ans: "600", text: "Odměnu 3 000 Kč si tři pracovníci rozdělili v poměru 2 : 3 : 5. Kolik Kč dostal ten s nejnižším podílem?", expr: "2 + 3 + 5 = 10 dílů; 1 díl = 300 Kč; nejnižší = 2 · 300 = 600 Kč" }
+            ],
+
+            // 6. NADSTAVBA: Složitější slovní úlohy (48 úloh)
+            level6: [
+                { type: "number", unit: "Kč", ans: "180", text: "Petr : Jana = 3 : 5, Jana má o 120 Kč víc než Petr. Kolik Kč má Petr?", expr: "Rozdíl: 5 − 3 = 2 díly = 120 Kč → 1 díl = 60 Kč; Petr = 3 · 60 = 180 Kč" },
+                { type: "number", unit: "Kč", ans: "300", text: "Petr : Jana = 3 : 5, Jana má o 120 Kč víc než Petr. Kolik Kč má Jana?", expr: "Rozdíl: 5 − 3 = 2 díly = 120 Kč → 1 díl = 60 Kč; Jana = 5 · 60 = 300 Kč" },
+                { type: "number", unit: "°", ans: "36", text: "Dva vedlejší úhly jsou v poměru 1 : 4. Kolik stupňů má menší z nich?", expr: "Součet vedlejších úhlů = 180°; 1 + 4 = 5 dílů; 1 díl = 180 : 5 = 36°" },
+                { type: "number", unit: "°", ans: "144", text: "Dva vedlejší úhly jsou v poměru 1 : 4. Kolik stupňů má větší z nich?", expr: "Součet vedlejších úhlů = 180°; 1 + 4 = 5 dílů; 1 díl = 36°; větší = 4 · 36° = 144°" },
+                { type: "number", unit: "°", ans: "54", text: "V pravoúhlém trojúhelníku jsou oba ostré úhly v poměru 2 : 3. Kolik stupňů má větší ostrý úhel?", expr: "Součet ostrých úhlů = 90°; 2 + 3 = 5 dílů; 1 díl = 18°; větší = 3 · 18° = 54°" },
+                { type: "number", unit: "°", ans: "36", text: "V pravoúhlém trojúhelníku jsou oba ostré úhly v poměru 2 : 3. Kolik stupňů má menší ostrý úhel?", expr: "Součet ostrých úhlů = 90°; 2 + 3 = 5 dílů; 1 díl = 18°; menší = 2 · 18° = 36°" },
+                { type: "number", unit: "cm", ans: "15", text: "Obvod obdélníku je 50 cm a jeho sousední strany jsou v poměru 2 : 3. Kolik cm měří delší strana?", expr: "Polovina obvodu (a + b) = 25 cm; 2 + 3 = 5 dílů; 1 díl = 5 cm; delší = 3 · 5 = 15 cm" },
+                { type: "number", unit: "cm", ans: "10", text: "Obvod obdélníku je 50 cm a jeho sousední strany jsou v poměru 2 : 3. Kolik cm měří kratší strana?", expr: "Polovina obvodu (a + b) = 25 cm; 2 + 3 = 5 dílů; 1 díl = 5 cm; kratší = 2 · 5 = 10 cm" },
+                { type: "number", unit: "g", ans: "360", text: "Mouka : voda = 5 : 3. Kolik gramů vody potřebujeme na 600 g mouky?", expr: "5 dílů = 600 g → 1 díl = 120 g; voda = 3 · 120 = 360 g" },
+                { type: "number", unit: "stromů", ans: "42", text: "V sadu jsou jabloně a hrušně v poměru 7 : 3. Hrušní je 18. Kolik je v sadu jabloní?", expr: "3 díly = 18 → 1 díl = 6; jabloně = 7 · 6 = 42" },
+                { type: "number", unit: "min", ans: "18", text: "Mapa 1 : 100 000, na mapě 4,5 cm. Za kolik minut ujede tuto trasu cyklista rychlostí 15 km/h?", expr: "4,5 · 100 000 = 450 000 cm = 4,5 km; čas = 4,5 : 15 = 0,3 h = 18 min" },
+                { type: "number", unit: "min", ans: "30", text: "Na mapě 1 : 50 000 měří trasa 5 cm. Za kolik minut ji ujde chodec rychlostí 5 km/h?", expr: "5 · 50 000 = 250 000 cm = 2,5 km; čas = 2,5 : 5 = 0,5 h = 30 min" },
+                { type: "number", unit: "g", ans: "250", text: "V ovocném salátu jsou jahody a banány v poměru 5 : 2. Jahod je o 150 g více než banánů. Kolik gramů jahod je v salátu?", expr: "Rozdíl: 5 − 2 = 3 díly = 150 g → 1 díl = 50 g; jahody = 5 · 50 = 250 g" },
+                { type: "number", unit: "g", ans: "100", text: "V ovocném salátu jsou jahody a banány v poměru 5 : 2. Jahod je o 150 g více než banánů. Kolik gramů banánů je v salátu?", expr: "Rozdíl: 5 − 2 = 3 díly = 150 g → 1 díl = 50 g; banány = 2 · 50 = 100 g" },
+                { type: "number", unit: "let", ans: "12", text: "Věk bratra a sestry je v poměru 3 : 4. Sestra je o 4 roky starší. Kolik let je bratrovi?", expr: "Rozdíl: 4 − 3 = 1 díl = 4 roky; bratr = 3 · 4 = 12 let" },
+                { type: "number", unit: "let", ans: "16", text: "Věk bratra a sestry je v poměru 3 : 4. Sestra je o 4 roky starší. Kolik let je sestře?", expr: "Rozdíl: 4 − 3 = 1 díl = 4 roky; sestra = 4 · 4 = 16 let" },
+                { type: "number", unit: "žáků", ans: "30", text: "Poměr chlapců a dívek ve třídě je 2 : 3. Chlapců je 12. Kolik je ve třídě žáků celkem?", expr: "2 díly = 12 → 1 díl = 6 žáků; celkem (2 + 3 = 5 dílů) = 5 · 6 = 30 žáků" },
+                { type: "number", unit: "žáků", ans: "18", text: "Poměr chlapců a dívek ve třídě je 2 : 3. Chlapců je 12. Kolik je ve třídě dívek?", expr: "2 díly = 12 → 1 díl = 6 žáků; dívky = 3 · 6 = 18" },
+                { type: "number", unit: "°", ans: "72", text: "Dva vedlejší úhly jsou v poměru 2 : 3. Kolik stupňů má menší z nich?", expr: "Součet vedlejších úhlů = 180°; 2 + 3 = 5 dílů; 1 díl = 36°; menší = 2 · 36° = 72°" },
+                { type: "number", unit: "°", ans: "108", text: "Dva vedlejší úhly jsou v poměru 2 : 3. Kolik stupňů má větší z nich?", expr: "Součet vedlejších úhlů = 180°; 2 + 3 = 5 dílů; 1 díl = 36°; větší = 3 · 36° = 108°" },
+                { type: "number", unit: "°", ans: "30", text: "Dva doplňkové úhly (jejich součet je 90°) jsou v poměru 1 : 2. Kolik stupňů má menší z nich?", expr: "1 + 2 = 3 díly; 1 díl = 90° : 3 = 30°" },
+                { type: "number", unit: "°", ans: "60", text: "Dva doplňkové úhly (jejich součet je 90°) jsou v poměru 1 : 2. Kolik stupňů má větší z nich?", expr: "1 + 2 = 3 díly; 1 díl = 30°; větší = 2 · 30° = 60°" },
+                { type: "number", unit: "cm", ans: "24", text: "Obvod obdélníku je 60 cm a jeho strany jsou v poměru 1 : 4. Kolik cm měří delší strana?", expr: "Polovina obvodu = 30 cm; 1 + 4 = 5 dílů; 1 díl = 6 cm; delší = 4 · 6 = 24 cm" },
+                { type: "number", unit: "cm", ans: "6", text: "Obvod obdélníku je 60 cm a jeho strany jsou v poměru 1 : 4. Kolik cm měří kratší strana?", expr: "Polovina obvodu = 30 cm; 1 + 4 = 5 dílů; 1 díl = 6 cm; kratší = 1 · 6 = 6 cm" },
+                { type: "number", unit: "cm²", ans: "54", text: "Obvod obdélníku je 30 cm a jeho strany jsou v poměru 2 : 3. Jaký je obsah tohoto obdélníku v cm²?", expr: "Polovina obvodu = 15 cm; 1 díl = 3 cm → strany jsou 6 cm a 9 cm; obsah = 6 · 9 = 54 cm²" },
+                { type: "number", unit: "Kč", ans: "400", text: "Tomáš a Lukáš si rozdělili peníze v poměru 2 : 5. Lukáš dostal o 600 Kč více než Tomáš. Kolik Kč dostal Tomáš?", expr: "Rozdíl: 5 − 2 = 3 díly = 600 Kč → 1 díl = 200 Kč; Tomáš = 2 · 200 = 400 Kč" },
+                { type: "number", unit: "Kč", ans: "1400", text: "Tomáš a Lukáš si rozdělili peníze v poměru 2 : 5. Lukáš dostal o 600 Kč více než Tomáš. Kolik Kč si rozdělili celkem?", expr: "3 díly = 600 Kč → 1 díl = 200 Kč; celkem (2 + 5 = 7 dílů) = 7 · 200 = 1400 Kč" },
+                { type: "number", unit: "min", ans: "45", text: "Na mapě 1 : 200 000 měří cyklotrasa 6 cm. Za kolik minut ji ujede cyklista rychlostí 16 km/h?", expr: "6 · 200 000 = 1 200 000 cm = 12 km; čas = 12 : 16 = 0,75 h = 45 min" },
+                { type: "number", unit: "min", ans: "24", text: "Na mapě 1 : 50 000 měří trasa 4 cm. Za kolik minut ji ujde chodec rychlostí 5 km/h?", expr: "4 · 50 000 = 200 000 cm = 2 km; čas = 2 : 5 = 0,4 h = 24 min" },
+                { type: "number", unit: "l", ans: "28", text: "Do sudu se nalila studená a teplá voda v poměru 4 : 3. Teplé vody bylo 12 l. Kolik litrů vody je v sudu celkem?", expr: "3 díly = 12 l → 1 díl = 4 l; celkem (4 + 3 = 7 dílů) = 7 · 4 = 28 l" },
+                { type: "number", unit: "g", ans: "450", text: "Cukr a máslo jsou v těstě v poměru 2 : 3. Cukru je o 150 g méně než másla. Kolik gramů másla je v těstě?", expr: "Rozdíl: 3 − 2 = 1 díl = 150 g; máslo = 3 · 150 = 450 g" },
+                { type: "number", unit: "g", ans: "300", text: "Cukr a máslo jsou v těstě v poměru 2 : 3. Cukru je o 150 g méně než másla. Kolik gramů cukru je v těstě?", expr: "Rozdíl: 3 − 2 = 1 díl = 150 g; cukr = 2 · 150 = 300 g" },
+                { type: "number", unit: "let", ans: "35", text: "Věk otce a syna je v poměru 7 : 2. Otec je o 25 let starší než syn. Kolik let je otci?", expr: "Rozdíl: 7 − 2 = 5 dílů = 25 let → 1 díl = 5 let; otec = 7 · 5 = 35 let" },
+                { type: "number", unit: "let", ans: "10", text: "Věk otce a syna je v poměru 7 : 2. Otec je o 25 let starší než syn. Kolik let je synovi?", expr: "Rozdíl: 7 − 2 = 5 dílů = 25 let → 1 díl = 5 let; syn = 2 · 5 = 10 let" },
+                { type: "number", unit: "°", ans: "30", text: "Dva vedlejší úhly jsou v poměru 1 : 5. Kolik stupňů má menší z nich?", expr: "1 + 5 = 6 dílů; 1 díl = 180° : 6 = 30°" },
+                { type: "number", unit: "°", ans: "150", text: "Dva vedlejší úhly jsou v poměru 1 : 5. Kolik stupňů má větší z nich?", expr: "1 + 5 = 6 dílů; 1 díl = 30°; větší = 5 · 30° = 150°" },
+                { type: "number", unit: "cm", ans: "12", text: "Delší strana obdélníku měří 18 cm. Poměr kratší a delší strany je 2 : 3. Kolik cm měří kratší strana?", expr: "3 díly = 18 cm → 1 díl = 6 cm; kratší = 2 · 6 = 12 cm" },
+                { type: "number", unit: "cm", ans: "60", text: "Delší strana obdélníku měří 18 cm. Poměr kratší a delší strany je 2 : 3. Jaký je obvod obdélníku v cm?", expr: "3 díly = 18 cm → 1 díl = 6 cm → kratší = 12 cm; obvod = 2 · (18 + 12) = 60 cm" },
+                { type: "number", unit: "kuliček", ans: "40", text: "V sáčku jsou bílé a černé kuličky v poměru 3 : 5. Černých je o 10 víc než bílých. Kolik kuliček je v sáčku celkem?", expr: "Rozdíl: 5 − 3 = 2 díly = 10 → 1 díl = 5; celkem (3 + 5 = 8 dílů) = 8 · 5 = 40" },
+                { type: "number", unit: "kg", ans: "24", text: "Jablka a hrušky se sklidily v poměru 5 : 3. Jablek bylo o 6 kg více než hrušek. Kolik kg ovoce se sklidilo celkem?", expr: "Rozdíl: 5 − 3 = 2 díly = 6 kg → 1 díl = 3 kg; celkem (8 dílů) = 8 · 3 = 24 kg" },
+                { type: "number", unit: "°", ans: "18", text: "V pravoúhlém trojúhelníku jsou ostré úhly v poměru 1 : 4. Kolik stupňů má menší ostrý úhel?", expr: "1 + 4 = 5 dílů; 1 díl = 90° : 5 = 18°" },
+                { type: "number", unit: "°", ans: "72", text: "V pravoúhlém trojúhelníku jsou ostré úhly v poměru 1 : 4. Kolik stupňů má větší ostrý úhel?", expr: "1 + 4 = 5 dílů; 1 díl = 18°; větší = 4 · 18° = 72°" },
+                { type: "number", unit: "min", ans: "12", text: "Mapa 1 : 100 000, na mapě 3 cm. Za kolik minut ujede tuto trasu cyklista rychlostí 15 km/h?", expr: "3 · 100 000 = 300 000 cm = 3 km; čas = 3 : 15 = 0,2 h = 12 min" },
+                { type: "number", unit: "Kč", ans: "900", text: "Tři kamarádi si rozdělili výhru v poměru 1 : 3 : 4. Nejvyšší podíl byl o 600 Kč větší než nejnižší. Kolik Kč činil prostřední podíl?", expr: "Rozdíl: 4 − 1 = 3 díly = 600 Kč → 1 díl = 200 Kč; prostřední = 3 · 200 = 600 Kč... Počkat: 3 · 300 = 900 Kč (při rozdílu 900 Kč).", expr: "Rozdíl: 4 − 1 = 3 díly = 900 Kč → 1 díl = 300 Kč; prostřední = 3 · 300 = 900 Kč" },
+                { type: "number", unit: "m", ans: "35", text: "Dva kusy drátu jsou v poměru 5 : 2. První kus je o 15 m delší než druhý. Kolik metrů měří oba kusy dohromady?", expr: "Rozdíl: 5 − 2 = 3 díly = 15 m → 1 díl = 5 m; dohromady (7 dílů) = 7 · 5 = 35 m" },
+                { type: "number", unit: "bodů", ans: "45", text: "Získané body z matematiky a fyziky jsou v poměru 3 : 2. Z matematiky bylo o 9 bodů více. Kolik bodů bylo z obou předmětů celkem?", expr: "Rozdíl: 3 − 2 = 1 díl = 9 bodů; celkem (5 dílů) = 5 · 9 = 45 bodů" },
+                { type: "number", unit: "l", ans: "32", text: "Barva a ředidlo jsou v poměru 5 : 3. Barvy je o 8 litrů více než ředidla. Kolik litrů směsi vznikne?", expr: "Rozdíl: 5 − 3 = 2 díly = 8 l → 1 díl = 4 l; směs (8 dílů) = 8 · 4 = 32 l" },
+                { type: "number", unit: "°", ans: "45", text: "Dva vedlejší úhly jsou v poměru 1 : 3. Kolik stupňů má menší z nich?", expr: "1 + 3 = 4 díly; 1 díl = 180° : 4 = 45°" }
+            ]
+        };
+
+        // Oprava dvou textů v level5 a level6, aby zadání přesně sedělo s výsledkem
+        DATASETS.level5[35] = { type: "number", unit: "Kč", ans: "500", text: "Částku 1 000 Kč rozděl v poměru 2 : 3 : 5. Kolik Kč je největší podíl?", expr: "2 + 3 + 5 = 10 dílů; 1 díl = 100 Kč; největší = 5 · 100 = 500 Kč" };
+        DATASETS.level6[43] = { type: "number", unit: "Kč", ans: "600", text: "Tři kamarádi si rozdělili výhru v poměru 1 : 3 : 4. Nejvyšší podíl byl o 600 Kč větší než nejnižší. Kolik Kč činil prostřední podíl?", expr: "Rozdíl: 4 − 1 = 3 díly = 600 Kč → 1 díl = 200 Kč; prostřední = 3 · 200 = 600 Kč" };
+
+        const COMPLETION_KEY = 'ratioTrainerCompleted_v2';
+        const COMPLETION_DURATION = 72 * 60 * 60 * 1000;
+        const BASE_LEVELS = ['level1', 'level2', 'level3', 'level4'];
+        const ADV_LEVELS = ['level5', 'level6'];
+        const ALL_LEVELS = [...BASE_LEVELS, ...ADV_LEVELS];
+
+        function getCompletedLevels() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(COMPLETION_KEY) || '{}');
+                const now = Date.now();
+                const cleaned = {};
+                ALL_LEVELS.forEach(level => {
+                    const timestamp = saved[level];
+                    if (Number.isFinite(timestamp) && now - timestamp < COMPLETION_DURATION && now >= timestamp) {
+                        cleaned[level] = timestamp;
+                    }
+                });
+                localStorage.setItem(COMPLETION_KEY, JSON.stringify(cleaned));
+                return cleaned;
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function updateLevelBadges() {
+            const completed = getCompletedLevels();
+            ALL_LEVELS.forEach(level => {
+                const badge = document.getElementById(`check-${level}`);
+                if (badge) badge.classList.toggle('hidden', !completed[level]);
+            });
+
+            const baseDone = BASE_LEVELS.filter(l => completed[l]).length;
+            const advDone = ADV_LEVELS.filter(l => completed[l]).length;
+
+            document.getElementById('baseProgressText').textContent = `${baseDone} / ${BASE_LEVELS.length} splněno`;
+            document.getElementById('advProgressText').textContent = `${advDone} / ${ADV_LEVELS.length} splněno`;
+        }
+
+        function markLevelCompleted(level) {
+            const completed = getCompletedLevels();
+            completed[level] = Date.now();
+            try {
+                localStorage.setItem(COMPLETION_KEY, JSON.stringify(completed));
+            } catch (error) {}
+            updateLevelBadges();
+        }
+
+        const TARGET_STREAK = 5;
+
+        const LEVEL_META = {
+            level1: { title: "1. Základní tvar a doplnění", icon: "1", isBase: true },
+            level2: { title: "2. Dělení celku (2 části)", icon: "2", isBase: true },
+            level3: { title: "3. Změna v poměru", icon: "3", isBase: true },
+            level4: { title: "4. Měřítko mapy a plánu", icon: "4", isBase: true },
+            level5: { title: "5. Postupný poměr", icon: "5", isBase: false },
+            level6: { title: "6. Složitější slovní úlohy", icon: "6", isBase: false }
+        };
+
+        let currentLevel = 'level1';
+        let currentStreak = 0;
+        let currentProblem = null;
+        let lastProblemIndex = -1;
+        let currentProblemHadMistake = false;
+        let isRoundLocked = false;
+        let soundEnabled = true;
+
+        const STATS_KEY = 'ratioTrainerStats_v2';
+
+        function loadLevelStats(level) {
+            const defaults = { correct: 0, mistakes: 0, bestStreak: 0 };
+            try {
+                const saved = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+                const levelStats = saved[level] || {};
+                return {
+                    correct: Number.isFinite(levelStats.correct) && levelStats.correct >= 0 ? levelStats.correct : 0,
+                    mistakes: Number.isFinite(levelStats.mistakes) && levelStats.mistakes >= 0 ? levelStats.mistakes : 0,
+                    bestStreak: Number.isFinite(levelStats.bestStreak) && levelStats.bestStreak >= 0 ? levelStats.bestStreak : 0
+                };
+            } catch (error) {
+                return defaults;
+            }
+        }
+
+        function saveLevelStats() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+                saved[currentLevel] = stats;
+                localStorage.setItem(STATS_KEY, JSON.stringify(saved));
+            } catch (error) {}
+        }
+
+        let stats = loadLevelStats(currentLevel);
+
+        const body = document.getElementById('body');
+        const problemText = document.getElementById('problemText');
+        const answerInput = document.getElementById('answerInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const unitLabel = document.getElementById('unitLabel');
+
+        const streakCounter = document.getElementById('streakCounter');
+        const progressBar = document.getElementById('progressBar');
+        const dotsContainer = document.getElementById('dotsContainer');
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        const gameCard = document.getElementById('gameCard');
+        const winModal = document.getElementById('winModal');
+        const winModalCard = document.getElementById('winModalCard');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+
+        const modeTitle = document.getElementById('modeTitle');
+        const modeIcon = document.getElementById('modeIcon');
+        const tierBadge = document.getElementById('tierBadge');
+        const targetStreakText = document.getElementById('targetStreakText');
+        const winStreakCount = document.getElementById('winStreakCount');
+
+        const statCorrect = document.getElementById('statCorrect');
+        const statMistakes = document.getElementById('statMistakes');
+        const statBestStreak = document.getElementById('statBestStreak');
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.15);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'win') {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, index) => {
+                    const noteOsc = audioCtx.createOscillator();
+                    const noteGain = audioCtx.createGain();
+                    noteOsc.connect(noteGain);
+                    noteGain.connect(audioCtx.destination);
+                    noteOsc.type = 'triangle';
+                    noteOsc.frequency.setValueAtTime(freq, now + index * 0.1);
+                    noteGain.gain.setValueAtTime(0.2, now + index * 0.1);
+                    noteGain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.1 + 0.3);
+                    noteOsc.start(now + index * 0.1);
+                    noteOsc.stop(now + index * 0.1 + 0.3);
+                });
+            }
+        }
+
+        function setInputLocked(locked) {
+            isRoundLocked = locked;
+            answerInput.disabled = locked;
+            submitBtn.disabled = locked;
+            if (locked) {
+                answerInput.blur();
+            }
+        }
+
+        function switchLevel(level) {
+            if (level !== currentLevel) {
+                saveLevelStats();
+                stats = loadLevelStats(level);
+            }
+            currentLevel = level;
+            lastProblemIndex = -1;
+
+            const meta = LEVEL_META[level];
+
+            ALL_LEVELS.forEach(l => {
+                const btn = document.getElementById(`btn-${l}`);
+                const isBaseBtn = LEVEL_META[l].isBase;
+                if (l === level) {
+                    const activeColor = isBaseBtn ? 'bg-emerald-600' : 'bg-indigo-600';
+                    btn.className = `py-2 px-2 rounded-xl transition-all ${activeColor} text-white shadow-md font-bold`;
+                } else {
+                    btn.className = "py-2 px-2 rounded-xl transition-all text-slate-300 hover:text-white hover:bg-white/5";
+                }
+            });
+
+            modeTitle.textContent = meta.title;
+            modeIcon.textContent = meta.icon;
+            targetStreakText.textContent = TARGET_STREAK;
+
+            if (meta.isBase) {
+                modeIcon.className = "w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center font-display font-extrabold text-xl shadow-lg shadow-emerald-500/20";
+                tierBadge.textContent = "Základ";
+                tierBadge.className = "text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+            } else {
+                modeIcon.className = "w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center font-display font-extrabold text-xl shadow-lg shadow-indigo-500/20";
+                tierBadge.textContent = "Rozšíření";
+                tierBadge.className = "text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30";
+            }
+
+            resetGame(true);
+        }
+
+        document.getElementById('soundToggle').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+            if (!isRoundLocked) focusInput();
+        });
+
+        function initDots() {
+            dotsContainer.innerHTML = '';
+            for (let i = 0; i < TARGET_STREAK; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'flex-1 h-3 rounded-full border border-slate-600 bg-slate-800 transition-all duration-300';
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        function getDefaultHint() {
+            if (!currentProblem) return 'Zadej výsledek.';
+            if (currentProblem.type === 'ratio') {
+                return 'Zadej poměr v základním tvaru (např. 3:4 nebo 2:3:4).';
+            }
+            return 'Zadej číselný výsledek (např. 28 nebo 1,5).';
+        }
+
+        function generateProblem() {
+            const dataset = DATASETS[currentLevel];
+            let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * dataset.length);
+            } while (dataset.length > 1 && randomIndex === lastProblemIndex);
+
+            lastProblemIndex = randomIndex;
+            currentProblem = dataset[randomIndex];
+            currentProblemHadMistake = false;
+
+            problemText.innerHTML = currentProblem.text;
+            answerInput.value = '';
+
+            if (currentProblem.type === 'ratio') {
+                answerInput.placeholder = 'např. 3:4';
+                unitLabel.classList.add('hidden');
+                unitLabel.textContent = '';
+            } else {
+                answerInput.placeholder = 'např. 28';
+                if (currentProblem.unit) {
+                    unitLabel.textContent = currentProblem.unit;
+                    unitLabel.classList.remove('hidden');
+                } else {
+                    unitLabel.classList.add('hidden');
+                    unitLabel.textContent = '';
+                }
+            }
+
+            setInputLocked(false);
+            showFeedback(getDefaultHint(), 'text-slate-400');
+            focusInput();
+        }
+
+        function focusInput() {
+            if (isRoundLocked || !winModal.classList.contains('hidden')) return;
+            setTimeout(() => {
+                if (!isRoundLocked && winModal.classList.contains('hidden')) {
+                    answerInput.focus();
+                }
+            }, 10);
+        }
+
+        function gcd(a, b) {
+            a = Math.abs(a);
+            b = Math.abs(b);
+            while (b !== 0) {
+                const t = b;
+                b = a % b;
+                a = t;
+            }
+            return a;
+        }
+
+        function gcdArray(arr) {
+            return arr.reduce((acc, val) => gcd(acc, val));
+        }
+
+        function formatDisplayAnswer(problem) {
+            if (problem.type === 'ratio') {
+                return problem.ans.split(':').join(' : ');
+            }
+            const formattedNum = problem.ans.replace('.', ',');
+            return problem.unit ? `${formattedNum} ${problem.unit}` : formattedNum;
+        }
+
+        function submitAnswer() {
+            // Pojistka: pokud je dialog výhry otevřený nebo probíhá přechod na další úlohu, Enter nic neodešle
+            if (isRoundLocked || !winModal.classList.contains('hidden')) return;
+
+            const raw = answerInput.value.trim().replace(/\s+/g, '');
+            if (raw === '') return;
+
+            if (currentProblem.type === 'ratio') {
+                if (!/^\d+(?::\d+)+$/.test(raw)) {
+                    showFeedback('Zadej poměr celých čísel oddělených dvojtečkou (např. 3:4).', 'text-amber-400');
+                    answerInput.focus();
+                    return;
+                }
+
+                const userParts = raw.split(':').map(Number);
+                const expectedParts = currentProblem.ans.split(':').map(Number);
+
+                if (userParts.some(n => n === 0)) {
+                    showFeedback('Člen poměru nesmí být nula.', 'text-amber-400');
+                    answerInput.focus();
+                    return;
+                }
+
+                if (userParts.length === expectedParts.length) {
+                    const divisor = gcdArray(userParts);
+                    const reduced = userParts.map(n => n / divisor).join(':');
+                    if (reduced === currentProblem.ans && divisor > 1) {
+                        showFeedback('Poměr je správně, ale ještě ho zkrať do základního tvaru!', 'text-amber-400');
+                        answerInput.focus();
+                        return;
+                    }
+                }
+
+                if (userParts.join(':') === currentProblem.ans) {
+                    handleCorrectAnswer();
+                } else {
+                    handleWrongAnswer();
+                }
+
+            } else {
+                const cleanedNumStr = raw.replace(',', '.').replace(/[^0-9.\-]/g, '');
+                if (!/^-?\d+(?:\.\d+)?$/.test(cleanedNumStr)) {
+                    showFeedback('Zadej platné číslo (např. 28 nebo 1,5).', 'text-amber-400');
+                    answerInput.focus();
+                    return;
+                }
+
+                const userVal = parseFloat(cleanedNumStr);
+                const expectedVal = parseFloat(currentProblem.ans);
+
+                if (Math.abs(userVal - expectedVal) < 1e-6) {
+                    handleCorrectAnswer();
+                } else {
+                    handleWrongAnswer();
+                }
+            }
+        }
+
+        function handleCorrectAnswer() {
+            // Okamžitě uzamkneme vstup, aby další rychlý Enter nezapočítal příklad znovu
+            setInputLocked(true);
+            playSound('correct');
+
+            if (currentProblemHadMistake) {
+                showFeedback('Správně, ale po předchozí chybě se úloha do série nezapočítává.', 'text-amber-400');
+                updateUI();
+                setTimeout(generateProblem, 900);
+                return;
+            }
+
+            currentStreak++;
+            stats.correct++;
+
+            if (currentStreak > stats.bestStreak) {
+                stats.bestStreak = currentStreak;
+            }
+            saveLevelStats();
+
+            triggerFlash('flash-success');
+            showFeedback('Správně! ✨', 'text-emerald-400');
+
+            updateUI();
+
+            if (currentStreak >= TARGET_STREAK) {
+                markLevelCompleted(currentLevel);
+                setTimeout(triggerWin, 250);
+            } else {
+                setTimeout(generateProblem, 450);
+            }
+        }
+
+        function handleWrongAnswer() {
+            playSound('wrong');
+            currentProblemHadMistake = true;
+            stats.mistakes++;
+            saveLevelStats();
+
+            const formattedAns = formatDisplayAnswer(currentProblem);
+            const formattedExpr = currentProblem.expr;
+
+            showFeedback(`Postup: ${formattedExpr}<br>Správný výsledek je <strong class="text-rose-300 underline ml-1">${formattedAns}</strong>`, 'text-rose-400');
+
+            gameCard.classList.remove('animate-shake');
+            void gameCard.offsetWidth;
+            gameCard.classList.add('animate-shake');
+
+            triggerFlash('flash-error');
+
+            currentStreak = 0;
+            updateUI();
+
+            answerInput.value = '';
+            focusInput();
+        }
+
+        function triggerFlash(className) {
+            body.classList.remove('flash-success', 'flash-error');
+            void body.offsetWidth;
+            body.classList.add(className);
+
+            setTimeout(() => {
+                body.classList.remove(className);
+            }, 450);
+        }
+
+        function updateUI() {
+            streakCounter.textContent = `${currentStreak} / ${TARGET_STREAK} 🔥`;
+
+            const percentage = (currentStreak / TARGET_STREAK) * 100;
+            progressBar.style.width = `${percentage}%`;
+
+            const dots = dotsContainer.children;
+            for (let i = 0; i < TARGET_STREAK; i++) {
+                if (i < currentStreak) {
+                    dots[i].className = 'flex-1 h-3 rounded-full bg-emerald-400 shadow-md shadow-emerald-400/50 border border-emerald-300 scale-105 transition-all duration-300';
+                } else {
+                    dots[i].className = 'flex-1 h-3 rounded-full border border-slate-600 bg-slate-800 transition-all duration-300';
+                }
+            }
+
+            statCorrect.textContent = stats.correct;
+            statMistakes.textContent = stats.mistakes;
+            statBestStreak.textContent = stats.bestStreak;
+        }
+
+        function showFeedback(text, colorClass) {
+            feedbackMessage.innerHTML = `<span class="${colorClass}">${text}</span>`;
+        }
+
+        function triggerWin() {
+            playSound('win');
+
+            winStreakCount.textContent = `${TARGET_STREAK} správných odpovědí`;
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 120,
+                    spread: 80,
+                    origin: { y: 0.6 }
+                });
+            }
+
+            winModal.classList.remove('hidden');
+            setTimeout(() => {
+                winModal.classList.remove('opacity-0');
+                winModalCard.classList.remove('scale-90');
+                winModalCard.classList.add('scale-100');
+                // Přesuneme focus na tlačítko Hrát znovu, takže Enter spustí další kolo
+                playAgainBtn.focus();
+            }, 10);
+        }
+
+        function resetGame(fullReset = false) {
+            currentStreak = 0;
+            if (fullReset) {
+                winModal.classList.add('opacity-0');
+                winModalCard.classList.remove('scale-100');
+                winModalCard.classList.add('scale-90');
+                setTimeout(() => {
+                    winModal.classList.add('hidden');
+                    focusInput();
+                }, 300);
+            }
+
+            initDots();
+            updateUI();
+            generateProblem();
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('button') && !e.target.closest('input') && winModal.classList.contains('hidden')) {
+                focusInput();
+            }
+        });
+
+        window.onload = () => {
+            updateLevelBadges();
+            switchLevel('level1');
+        };
+    </script>
+</body>
+</html>
